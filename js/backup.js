@@ -305,7 +305,19 @@ async function exportFullBackup() {
 
   // Safeguard: look at what is already there (the file in the backup folder, and this browser's record of its
   // last backup) and stop to ask if what we are about to save looks far smaller or holds only sample data.
-  const rememberedFolder = await getVerifiedBackupFolderHandle();
+  let rememberedFolder = await getVerifiedBackupFolderHandle();
+  // Desktop app: no 'Save As' window every time. With no backup folder chosen yet, ask for the folder once (it is remembered), then save there.
+  if (!rememberedFolder && window.__bmsDesktop && window.showDirectoryPicker) {
+    try {
+      toast('Choose the folder where your backups will be saved. You are asked only this once.');
+      const picked = await window.showDirectoryPicker({ mode: 'readwrite' });
+      settings.backupFolderHandle = picked;
+      await DB.dbPut('settings', settings);
+      rememberedFolder = picked;
+    } catch (err) {
+      if (err && err.name === 'AbortError') { toast('Backup not saved: no folder chosen.'); return; }
+    }
+  }
   let refTotal = Number(settings.lastBackupTotal) || 0;
   let refWhere = 'Your last backup from this browser';
   let existingText = null, existingModified = 0;

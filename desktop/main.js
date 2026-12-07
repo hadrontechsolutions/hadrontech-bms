@@ -70,6 +70,22 @@ ipcMain.handle('fs:list', (e, p) => { if (!okPath(p)) deny(); return fs.readdirS
 ipcMain.handle('fs:mkdir', (e, p) => { if (!okPath(p)) deny(); fs.mkdirSync(p, { recursive: true }); return true; });
 ipcMain.handle('fs:removeFile', (e, p) => { if (!okPath(p)) deny(); const s = fs.statSync(p); if (!s.isFile()) throw new Error('Only files can be removed.'); fs.unlinkSync(p); return true; });
 
+/* ---- print preview: make a PDF of the document and show it in a viewer (zoom, page by page, Print and Save buttons) ---- */
+let previewN = 0;
+ipcMain.handle('print:preview', async (e) => {
+  const src = e.sender;
+  const pdf = await src.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', margins: { marginType: 'default' } });
+  const file = path.join(app.getPath('temp'), `Hadrontech-BMS-print-${process.pid}-${++previewN}.pdf`);
+  fs.writeFileSync(file, pdf);
+  const owner = BrowserWindow.fromWebContents(src) || win;
+  const pv = new BrowserWindow({ width: 960, height: 1040, parent: owner || undefined, title: 'Print preview', autoHideMenuBar: true, backgroundColor: '#525659',
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, plugins: true } });
+  pv.setMenuBarVisibility(false);
+  pv.loadFile(file);
+  pv.on('closed', () => { try { fs.unlinkSync(file); } catch (err) { /* ignore */ } });
+  return { ok: true, file };
+});
+
 /* ---- window ---- */
 function createWindow() {
   win = new BrowserWindow({
@@ -85,7 +101,12 @@ function createWindow() {
   const external = (u) => /^https?:\/\//i.test(u);
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (external(url)) { shell.openExternal(url); return { action: 'deny' }; }
-    return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } } }; // print previews (about:blank)
+    return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { preload: path.join(__dirname, 'preload-print.js'), sandbox: true, contextIsolation: true, nodeIntegration: false } } }; // printable documents (about:blank)
+  });
+  // the printable document's Print button first shows a PDF preview (Windows' own print dialog has none), then prints from there
+  win.webContents.on('did-create-window', (child) => {
+    const hook = () => { if (!child.isDestroyed()) child.webContents.executeJavaScript("if (window.desktopPrint && !window.__printHooked) { window.__printHooked = true; window.print = () => window.desktopPrint.preview(); }").catch(() => {}); };
+    ['dom-ready', 'did-finish-load', 'did-stop-loading'].forEach((ev) => child.webContents.on(ev, hook));
   });
   win.webContents.on('will-navigate', (e, url) => { if (external(url)) { e.preventDefault(); shell.openExternal(url); } });
 

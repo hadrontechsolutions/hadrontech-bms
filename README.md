@@ -263,3 +263,7 @@ The same BMS runs as a standalone Windows program (Electron), so the data no lon
 - Backup & Restore page has a **Data Folder** card: show / change the folder, and delete the old copy after a move.
 - Installed on a drive other than Windows' own (e.g. D:), the data goes in a `Data` folder beside the program; uninstalling keeps it.
 - Office: the pixel office is no longer shown. The Office is now flat round faces with colored names, dotted task lines, a "Ready for you" list, and a small sphere that travels the line when the Manager hands a job over (his red) and when the worker finishes (the worker's color) (test: `desktop/test/office-look.js`).
+
+## Version 1.0.4 (desktop)
+- **Print preview:** in the desktop app the printable document's Print button first shows a PDF preview (pages, zoom, Print, Save). Windows' own print dialog has no preview. Test: `desktop/test/print-preview.js`.
+- **Backup folder:** Export Full Backup never opens a "Save As" window in the desktop app. With no backup folder chosen it asks for the folder once, remembers it, and saves there from then on (`test-desktop-backup.js`).

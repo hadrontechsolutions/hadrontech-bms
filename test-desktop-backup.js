@@ -95,6 +95,19 @@ async function boot(withBridge) {
   s2.backupFolderHandle = { kind: 'directory', path: path.join(outside, 'nope'), name: 'nope' }; await win.DB.dbPut('settings', s2);
   ok((await win.getVerifiedBackupFolderHandle()) === null, 'a remembered folder that is missing / not allowed is ignored (falls back to the save dialog)');
 
+  // ---- no backup folder chosen yet: Export asks for the FOLDER once (never the "Save as" window), then remembers it ----
+  {
+    const w2 = await boot(true);
+    const stx = await w2.DB.getSettings(); delete stx.backupFolderHandle; await w2.DB.dbPut('settings', stx);
+    pickerCalls = 0; saveCalls = 0;
+    await w2.exportFullBackup(); await wait(150);
+    ok(pickerCalls === 1 && saveCalls === 0, 'Export with no folder chosen asks for the folder once and never opens "Save as" (picker ' + pickerCalls + ', save-as ' + saveCalls + ')');
+    const st3 = await w2.DB.getSettings();
+    ok(st3.backupFolderHandle && st3.backupFolderHandle.path === root, 'that folder is remembered');
+    pickerCalls = 0; await w2.exportFullBackup(); await wait(150);
+    ok(pickerCalls === 0 && saveCalls === 0, 'the next export asks nothing');
+  }
+
   // ---- the browser version is untouched ----
   const web = await boot(false);
   ok(!web.__bmsDesktop && !web.desktopRehydrateHandle, 'without the desktop bridge nothing changes (the browser version behaves as before)');
