@@ -68,6 +68,8 @@ button{font:inherit;cursor:pointer}
 .why-score{font-size:12px;color:var(--muted)}
 .mgrhead{display:flex;gap:12px;align-items:center}
 .ava{width:40px;flex:none;image-rendering:pixelated;background:#41a6f6;border:2px solid #1a1c2c;border-radius:4px;padding:4px 2px 0}
+.ava2{display:inline-block;width:44px;height:44px;flex:none;line-height:0}.ava2 svg{width:100%;height:100%;display:block;overflow:visible}
+.tile .ava2{width:38px;height:38px}.sheet-head .ava2{width:72px;height:72px}
 .chip{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--ink);white-space:nowrap}
 .sev{font-size:11px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap;text-transform:uppercase;letter-spacing:.4px}
 .sev.urgent{background:var(--urgent-bg);color:var(--urgent)}.sev.week{background:var(--week-bg);color:var(--week)}.sev.fyi{background:var(--fyi-bg);color:var(--fyi)}.sev.done{background:var(--ok-bg);color:var(--ok)}
@@ -311,7 +313,6 @@ dialog#dlg[data-look="glass"] .flist li{background:color-mix(in srgb, var(--soft
 .looksw{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface);align-self:center}
 .looksw button{border:0;background:none;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer;color:var(--muted)}
 .looksw button[aria-pressed="true"]{background:var(--ink);color:var(--surface);font-weight:700}
-.lookbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 6px}
 .light{display:none;position:relative;border:1px solid var(--line);border-radius:14px;padding:18px 16px 14px;background-color:var(--soft);
   background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px;background-position:-1px -1px}
 body[data-look="light"] .scroller{display:none !important}
@@ -321,9 +322,9 @@ body[data-look="light"] #mainStage .light{display:block}
 .light .lg-row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:96px;position:relative;z-index:1}
 @media (max-width:900px){.light .lg-row{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:22px}}
 .lg-p{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0;cursor:pointer;background:none;border:0;font:inherit;color:inherit;padding:2px}
-.lg-head{position:relative;width:62px;height:62px;border-radius:50%;background:var(--surface);border:3px solid var(--c);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
-.lg-p.mgr .lg-head{width:92px;height:92px;border-width:4px}
-.lg-head canvas{image-rendering:pixelated;display:block}
+.lg-head{position:relative;width:68px;height:68px;border-radius:50%;line-height:0}
+.lg-p.mgr .lg-head{width:98px;height:98px}
+.lg-head .ava2{width:100%;height:100%}
 .lg-wrap{position:relative}
 .lg-name{background:var(--c);color:#fff;font-weight:700;font-size:12px;line-height:1.25;padding:3px 10px;border-radius:12px;max-width:100%;overflow-wrap:anywhere}
 .lg-role{font-size:11px;color:var(--muted);line-height:1.25;max-width:100%}
@@ -343,7 +344,9 @@ body[data-look="light"] #mainStage .light{display:block}
 @keyframes lgflow{to{stroke-dashoffset:-18}}
 .lg-p.on .lg-head{animation:lgring 2.4s ease-in-out infinite}
 .lg-line.on{animation:lgflow 1.6s linear infinite}
-@media (prefers-reduced-motion: reduce){.lg-p.on .lg-head,.lg-line.on{animation:none}}
+@keyframes lghit{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+.lg-p.hit .lg-head{animation:lghit .6s ease-out}
+@media (prefers-reduced-motion: reduce){.lg-p.on .lg-head,.lg-line.on,.lg-p.hit .lg-head{animation:none}}
 </style>
 
 <div class="wrap">
@@ -893,7 +896,28 @@ const CARRY = {
 };
 const PHFLAG = toCanvas(["kkkkkkkkkkkk","kWBBBBBBBBBk","kWWBBBBBBBBk","kWWWBBBBBBBk","kWYWWBBBBBBk","kWWWRRRRRRRk","kWWRRRRRRRRk","kWRRRRRRRRRk","kkkkkkkkkkkk"], c => LIT[c]);
 const CHART = toCanvas(["kkkkkkkkkkkkkk","kWWWWWWWWWWWWk","kWWWWWWWWWWGWk","kWWWWWWWWGWGWk","kWWWWWWGWGWGWk","kWWWWOWGWGWGWk","kWWOWOWGWGWGWk","kWWOWOWGWGWGWk","kWDDDDDDDDDDWk","kkkkkkkkkkkkkk"], c => LIT[c]);
-function avatar(k){ const c = document.createElement('canvas'); const s = TEAM[k].stand[0]; c.width = s.width; c.height = s.height; c.getContext('2d').drawImage(s, 0, 0); c.className = 'ava'; c.setAttribute('aria-hidden', 'true'); return c; }
+/* Flat round faces (no pixel art): colored ring, white face, one small extra per job so each worker is easy to tell apart */
+function faceSVG(k){
+  const ink = '#1a1c2c';
+  const acc = {
+    mgr: '<line x1="50" y1="17" x2="50" y2="8" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="6" r="5" fill="#f5a623" stroke="' + ink + '" stroke-width="2"/>',
+    sec: '<path d="M17 56 A33 33 0 0 1 83 56" fill="none" stroke="' + ink + '" stroke-width="5" stroke-linecap="round"/><rect x="9" y="50" width="11" height="19" rx="5" fill="' + ink + '"/><rect x="80" y="50" width="11" height="19" rx="5" fill="' + ink + '"/><path d="M85 67 Q86 84 65 84" fill="none" stroke="' + ink + '" stroke-width="3" stroke-linecap="round"/><circle cx="64" cy="84" r="3.5" fill="' + ink + '"/>',
+    analyst: '<circle cx="40" cy="55" r="10" fill="none" stroke="' + ink + '" stroke-width="3"/><circle cx="60" cy="55" r="10" fill="none" stroke="' + ink + '" stroke-width="3"/><line x1="50" y1="55" x2="50" y2="55" stroke="' + ink + '" stroke-width="3"/><path d="M48 54 Q50 51 52 54" fill="none" stroke="' + ink + '" stroke-width="3"/>',
+    legal: '<path d="M70 70 L88 70 L88 86 Q88 96 79 100 Q70 96 70 86 Z" fill="#f5a623" stroke="' + ink + '" stroke-width="2.5" stroke-linejoin="round"/><path d="M74 83 L78 87 L85 78" fill="none" stroke="' + ink + '" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    recs: '<path d="M22 50 A28 26 0 0 1 78 50 Z" fill="#d9534f" stroke="' + ink + '" stroke-width="2.5" stroke-linejoin="round"/><rect x="18" y="48" width="64" height="6" rx="3" fill="#d9534f" stroke="' + ink + '" stroke-width="2.5"/>',
+    sales: '<path d="M50 92 L38 86 L38 98 Z M50 92 L62 86 L62 98 Z" fill="var(--c)" stroke="' + ink + '" stroke-width="2.5" stroke-linejoin="round"/><circle cx="50" cy="92" r="3.5" fill="' + ink + '"/>',
+    purch: '<path d="M21 49 A29 29 0 0 1 79 49 Z" fill="#f5c542" stroke="' + ink + '" stroke-width="2.5" stroke-linejoin="round"/><rect x="45" y="22" width="10" height="27" fill="#f5c542" stroke="' + ink + '" stroke-width="2.5"/><rect x="17" y="47" width="66" height="6" rx="3" fill="#f5c542" stroke="' + ink + '" stroke-width="2.5"/>',
+    bill: '<circle cx="79" cy="82" r="13" fill="#f5a623" stroke="' + ink + '" stroke-width="2.5"/><text x="79" y="88" text-anchor="middle" font-size="17" font-weight="700" font-family="system-ui,Segoe UI,sans-serif" fill="' + ink + '">₱</text>',
+    books: '<line x1="19" y1="38" x2="31" y2="58" stroke="#f5c542" stroke-width="6" stroke-linecap="round"/><line x1="19" y1="38" x2="31" y2="58" stroke="' + ink + '" stroke-width="1.6" stroke-linecap="round" opacity=".6"/><path d="M30 56 L32 61 L35 57 Z" fill="' + ink + '"/>'
+  };
+  const behind = k === 'sec' ? acc.sec : '';
+  return '<svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">' +
+    '<circle cx="50" cy="56" r="40" style="fill:var(--c)"/><circle cx="50" cy="56" r="31" fill="#fff"/>' +
+    '<circle cx="40" cy="55" r="3.6" fill="' + ink + '"/><circle cx="60" cy="55" r="3.6" fill="' + ink + '"/>' +
+    '<path d="M40 67 Q50 76 60 67" fill="none" stroke="' + ink + '" stroke-width="3.2" stroke-linecap="round"/>' +
+    (acc[k] || '') + '</svg>';
+}
+function avatar(k){ const d = document.createElement('span'); d.className = 'ava2'; d.style.setProperty('--c', TEAM[k].color); d.setAttribute('aria-hidden', 'true'); d.innerHTML = faceSVG(k); return d; }
 
 /* =====================================================================
    DASHBOARD UI
@@ -1298,7 +1322,7 @@ function setState(p, s, text){
 }
 function say(p, text){ p.bubble.hidden = !text; if (text) p.bubble.textContent = text; }
 
-const SPEED = reduce ? 90 : 38;
+const SPEED = 240;   // the walking is no longer shown, so it is made quick
 const moveTo = (p, x, y) => new Promise(res => { p.target = {x, y, res}; p.walking = true; });
 async function walk(p, pts){ if (p.seated){ const u = p.seated; p.seated = null; p.x = u.stand[0]; p.y = u.stand[1]; } for (const [x, y] of pts) await moveTo(p, x, y); p.walking = false; }
 const zoneOf = (x, y) => x >= 230 ? 'office' : y <= 92 ? 'top' : y >= 165 ? 'a2' : 'a1';
@@ -2056,6 +2080,7 @@ async function runMQ(){
       finishItem(item, M);
     } else {
       say(M, 'This is for ' + TEAM[item.worker].label + '.'); await wait(reduce ? 400 : 1200); say(M, null);
+      window.__lightSend && window.__lightSend('mgr', item.worker);
       M.carry = true; setState(M, 'busy', 'delivering');
       if (item.status) setStatus('<b>Manager</b> is bringing it to <b>' + TEAM[item.worker].label + '</b>…');
       if (item.req) setReq(item.req, 'Manager is bringing it to ' + TEAM[item.worker].label);
@@ -2091,6 +2116,7 @@ function secretaryTakes(item){
 function secTake(item){
   const S = people.sec, src = item.req.route.k;
   item.answerAs = src;
+  window.__lightSend && window.__lightSend('mgr', 'sec');
   item.steps = src === 'sec' ? SKILL_VERBS.sec : ['Reading your question…', 'Checking with ' + TEAM[src].label + '…', 'Writing the answer…'];
   setReq(item.req, src === 'sec' ? 'The Secretary has it' : 'The Secretary has it — checking with ' + TEAM[src].label);
   S.chain = (S.chain || Promise.resolve()).then(() => secDo(S, item)).catch(e => console.error(e));
@@ -2099,6 +2125,7 @@ async function secDo(S, item){
   while (S.away || S.amb || S.seated !== UNITS.sec) await wait(300);
   S.away = true; S.act++;
   await doWork(S, item.steps, item);
+  window.__lightSend && window.__lightSend('sec', 'mgr');
   finishItem(item, S);
   say(S, 'Done — it’s in the Manager’s What’s new.'); await wait(reduce ? 400 : 1500); say(S, null);
   S.away = false; setState(S, 'idle');
@@ -2111,6 +2138,7 @@ async function staffDo(w, item){
   await doWork(w, item.steps || SKILL_VERBS[w.key], item);
   UNITS[w.key].stack = Math.max(0, (UNITS[w.key].stack || 1) - 1);
   // walk the result back to the Manager
+  window.__lightSend && window.__lightSend(w.key, 'mgr');
   w.carry = true; setState(w, 'busy', 'to Manager');
   if (item.status) setStatus('<b>' + TEAM[w.key].label + '</b> is bringing the result to the Manager…');
   if (item.req) setReq(item.req, TEAM[w.key].label + ' is bringing the result to the Manager');
@@ -4296,32 +4324,18 @@ document.getElementById('mainStage').appendChild(document.querySelector('.scroll
 
 /* ---- Light look: a calm view of the same team, read from the same live state (it changes nothing in the Office or the BMS) ---- */
 (function lightLook(){
+  document.body.dataset.look = 'light';
   const host = document.getElementById('mainStage');
-  const bar = document.createElement('div'); bar.className = 'lookbar';
-  bar.innerHTML = '<span class="sub">Office look:</span><div class="looksw" role="group" aria-label="How the Office looks"><button type="button" id="lookFull" aria-pressed="true" title="The animated pixel office">Full animation</button><button type="button" id="lookLight" aria-pressed="false" title="A calm view: heads, names and what each worker is doing">Light</button></div>';
-  host.insertBefore(bar, host.firstChild);
   const box = document.createElement('div'); box.className = 'light'; box.id = 'lightStage';
   box.innerHTML = '<svg class="lg-lines" id="lgLines" aria-hidden="true"></svg><div class="lg-top" id="lgTop"></div><div class="lg-row" id="lgRow"></div>' +
-    '<div class="lg-ready" id="lgReady"></div><p class="lg-note">Light view: the same team and the same live BMS data, without the walking and desk animation. Click the Manager for what is ready for you, the Secretary for reminders, Legal for what needs action, or anyone else for their character sheet. Hover over a name to see the job.</p>';
+    '<div class="lg-ready" id="lgReady"></div><p class="lg-note">The team and the live BMS data. Click the Manager for what is ready for you, the Secretary for reminders, Legal for what needs action, or anyone else for their character sheet. Hover over a name to see the job.</p>';
   host.appendChild(box);
   const els = {};
-  const sprite = k => { const st = TEAM[k].stand && TEAM[k].stand[0]; return st; };
-  function headCanvas(k, size){
-    const st = sprite(k), c = document.createElement('canvas');
-    if (!st){ c.width = c.height = size; return c; }
-    const hw = Math.min(st.width, 18), hh = Math.round(st.height * .5);     // the top half of the standing sprite = head and shoulders
-    const sx = Math.round((st.width - hw) / 2);
-    c.width = size; c.height = size; c.style.width = c.style.height = size + 'px';
-    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    const sc = size / Math.max(hw, hh * 0.92);
-    g.drawImage(st, sx, 0, hw, hh, (size - hw * sc) / 2, size * 0.04, hw * sc, hh * sc);
-    return c;
-  }
   function mk(k){
     const b = document.createElement('button'); b.type = 'button'; b.className = 'lg-p' + (k === 'mgr' ? ' mgr' : ''); b.style.setProperty('--c', TEAM[k].color);
     b.setAttribute('aria-label', TEAM[k].label);
     const w = document.createElement('div'); w.className = 'lg-wrap';
-    const h = document.createElement('div'); h.className = 'lg-head'; h.appendChild(headCanvas(k, k === 'mgr' ? 92 : 62));
+    const h = document.createElement('div'); h.className = 'lg-head'; h.appendChild(avatar(k));
     const bang = document.createElement('span'); bang.className = 'lg-bang'; bang.textContent = '!';
     w.appendChild(h); w.appendChild(bang); b.appendChild(w);
     const n = document.createElement('span'); n.className = 'lg-name'; n.textContent = TEAM[k].label; b.appendChild(n);
@@ -4341,6 +4355,26 @@ document.getElementById('mainStage').appendChild(document.querySelector('.scroll
     p.style.stroke = TEAM[k].color; svg.appendChild(p); lines[k] = p;
     const t = document.createElement('span'); t.className = 'lg-tag'; t.style.setProperty('--c', TEAM[k].color); t.hidden = true; box.appendChild(t); tags[k] = t;
   }
+  /* a small sphere travels along the dotted line: Manager -> worker when he hands a job over (his red), worker -> Manager when it is done (the worker's color) */
+  const geo = {};
+  function sphere(from, to){
+    try {
+      if (document.hidden) return;
+      const w = from === 'mgr' ? to : from, g = geo[w]; if (!g) return;
+      const out = from === 'mgr', c = document.createElementNS(NS, 'circle');
+      c.setAttribute('r', '8'); c.style.fill = 'currentColor'; c.style.color = TEAM[from].color; c.style.filter = 'drop-shadow(0 0 6px currentColor)'; svg.appendChild(c);
+      const t0 = performance.now(), dur = reduce ? 700 : 1500;
+      const at = u => { const v = 1 - u; return [v*v*v*g.mx + 3*v*v*u*g.mx + 3*v*u*u*g.x + u*u*u*g.x, v*v*v*g.my + 3*v*v*u*g.mid + 3*v*u*u*g.mid + u*u*u*g.y]; };
+      const step = now => {
+        const u = Math.min(1, (now - t0) / dur), e = u < .5 ? 2*u*u : 1 - Math.pow(-2*u + 2, 2) / 2, q = at(out ? e : 1 - e);
+        c.setAttribute('cx', q[0]); c.setAttribute('cy', q[1]);
+        if (u < 1) requestAnimationFrame(step);
+        else { c.remove(); const el = els[out ? w : 'mgr']; if (el){ el.b.classList.add('hit'); setTimeout(() => el.b.classList.remove('hit'), 700); } }
+      };
+      requestAnimationFrame(step);
+    } catch (e){ /* a missing animation must never stop the Office */ }
+  }
+  window.__lightSend = sphere;
   const clean = t => String(t || '').replace(/…/g, '').trim();
   const safe = (f, d) => { try { return f(); } catch (e){ return d; } };
   function render(){
@@ -4361,7 +4395,7 @@ document.getElementById('mainStage').appendChild(document.querySelector('.scroll
       if (k === 'mgr') continue;
       const hh = els[k].b.querySelector('.lg-head').getBoundingClientRect();
       const x = hh.left + hh.width / 2 - br.left, y = hh.top - br.top;
-      const L = lines[k], mid = my + (y - my) * .55;
+      const L = lines[k], mid = my + (y - my) * .55; geo[k] = {mx, my, x, y, mid};
       L.setAttribute('d', 'M' + mx + ' ' + my + ' C ' + mx + ' ' + mid + ', ' + x + ' ' + mid + ', ' + x + ' ' + y);
       L.style.strokeWidth = busy ? '3' : '2'; L.style.opacity = busy ? '1' : '.32'; L.classList.toggle('on', !!busy);
       const T = tags[k];
@@ -4385,18 +4419,8 @@ document.getElementById('mainStage').appendChild(document.querySelector('.scroll
       }
     }
   }
-  const setLook = v => {
-    document.body.dataset.look = v;
-    document.getElementById('lookFull').setAttribute('aria-pressed', String(v !== 'light'));
-    document.getElementById('lookLight').setAttribute('aria-pressed', String(v === 'light'));
-    try { localStorage.setItem('ht-office-look', v); } catch (e){}
-    render(); if (window.fitTo) setTimeout(() => window.fitTo(), 30);
-  };
-  document.getElementById('lookFull').addEventListener('click', () => setLook('full'));
-  document.getElementById('lookLight').addEventListener('click', () => setLook('light'));
   setInterval(render, 500); window.addEventListener('resize', render);
-  let saved = 'full'; try { saved = localStorage.getItem('ht-office-look') === 'light' ? 'light' : 'full'; } catch (e){}
-  setLook(saved);
+  render(); if (window.fitTo) setTimeout(() => window.fitTo(), 30);
 })();
 
 document.getElementById('mainBar').prepend(document.getElementById('prodStatus'));

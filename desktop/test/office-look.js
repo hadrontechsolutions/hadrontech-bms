@@ -14,7 +14,7 @@ const EXE = path.join(__dirname, '..', 'node_modules', 'electron', 'dist', 'elec
   await page.screenshot({ path: '/tmp/shot-full.png' });
   if (f) {
     console.log('sprite', JSON.stringify(await f.evaluate(() => Object.keys(window).length && (typeof TEAM !== 'undefined' ? TEAM.mgr.stand.map(s => [s.width, s.height]) : 'no TEAM'))));
-    await f.click('#lookLight', {force:true}); await wait(1500);
+    await wait(1500);
     await page.evaluate(() => window.scrollTo(0,0)); await page.screenshot({ path: '/tmp/shot-light.png' });
     await f.evaluate(() => { const i = document.getElementById('reqInput'); i.value = 'Which quotes need a follow-up today?'; document.getElementById('reqForm').dispatchEvent(new Event('submit', {cancelable:true, bubbles:true})); });
     let seen = 0; for (let i = 0; i < 40 && !seen; i++) { await wait(1000); if (seen) break; seen = await f.evaluate(() => document.querySelectorAll('.lg-p.on').length); }
