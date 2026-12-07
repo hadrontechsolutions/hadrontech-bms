@@ -76,6 +76,7 @@ const PV_BAR = 52;
 const pvStates = new Map(); // preview window id -> { src, view, file, pct }
 const pageCount = (buf) => { const t = buf.toString('latin1'); const m = t.match(/\/Type\s*\/Page[^s]/g); return m ? m.length : 1; };
 async function pvRender(st, pct) {
+  if (st.src.isDestroyed() || st.view.webContents.isDestroyed()) return null;
   pct = Math.max(30, Math.min(200, Math.round(pct)));
   const pdf = await st.src.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', margins: { marginType: 'default' }, scale: pct / 100 });
   const file = path.join(app.getPath('temp'), `Hadrontech-BMS-print-${process.pid}-${++previewN}.pdf`);
@@ -86,6 +87,7 @@ async function pvRender(st, pct) {
   return { pct, pages: pageCount(pdf) };
 }
 async function pvPages(st, pct) {
+  if (st.src.isDestroyed()) return 1;
   const pdf = await st.src.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', margins: { marginType: 'default' }, scale: pct / 100 });
   return pageCount(pdf);
 }
@@ -97,14 +99,15 @@ ipcMain.handle('print:preview', async (e) => {
   pv.setMenuBarVisibility(false);
   const view = new WebContentsView({ webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, plugins: true } });
   pv.contentView.addChildView(view);
-  const layout = () => { const [w, h] = pv.getContentSize(); view.setBounds({ x: 0, y: PV_BAR, width: w, height: Math.max(0, h - PV_BAR) }); };
+  const layout = () => { if (pv.isDestroyed()) return; const [w, h] = pv.getContentSize(); view.setBounds({ x: 0, y: PV_BAR, width: w, height: Math.max(0, h - PV_BAR) }); };
   pv.on('resize', layout); layout();
   const st = { src, view, file: null, pct: 100 };
-  pvStates.set(pv.webContents.id, st);
+  const pvId = pv.webContents.id;
+  pvStates.set(pvId, st);
+  pv.on('closed', () => { pvStates.delete(pvId); try { if (st.file) fs.unlinkSync(st.file); } catch (err) { /* ignore */ } });
   pv.loadFile(path.join(__dirname, 'preview-bar.html'));
   const first = await pvRender(st, 100);
-  pv.on('closed', () => { pvStates.delete(pv.webContents.id); try { if (st.file) fs.unlinkSync(st.file); } catch (err) { /* ignore */ } });
-  return { ok: true, file: st.file, pages: first.pages };
+  return { ok: true, file: st.file, pages: first ? first.pages : 1 };
 });
 ipcMain.handle('pvbar:scale', async (e, pct) => { const st = pvStates.get(e.sender.id); if (!st) return null; return pvRender(st, Number(pct) || 100); });
 // "Fit to 1 page": the largest scale (30-100%) at which the document still prints on one page

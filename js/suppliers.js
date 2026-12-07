@@ -36,7 +36,7 @@ Entities.defineEntity({
     { name: 'currency', label: 'Currency We Pay This Supplier In', type: 'currency-select', required: true, blankOption: true },
     { name: 'brandsSupplied', label: 'Brands Supplied', type: 'text' },
     { name: 'productCategories', label: 'Product Categories', type: 'text' },
-    { name: 'paymentFeePercent', label: 'Alibaba Payment Processing Fee % (default for quotations)', type: 'number', allowBlank: true },
+    { name: 'paymentFeePercent', label: 'Alibaba Fee %', type: 'number', allowBlank: true },
     { name: 'paymentTerms', label: 'Payment Terms', type: 'text' },
     { name: 'incoterms', label: 'Incoterms', type: 'text' },
     { name: 'status', label: 'Status', type: 'select', options: ['Active', 'Inactive'] },
