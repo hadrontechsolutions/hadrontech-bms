@@ -1,7 +1,7 @@
 {
   "name": "hadrontech-bms-desktop",
   "productName": "Hadrontech BMS",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Hadrontech Business Management System (desktop app)",
   "author": "Hadrontech Industrial Solutions",
   "main": "main.js",
@@ -23,6 +23,8 @@
       "main.js",
       "preload.js",
       "preload-print.js",
+      "preload-bar.js",
+      "preview-bar.html",
       "datadir.js",
       "package.json",
       "app/**/*"

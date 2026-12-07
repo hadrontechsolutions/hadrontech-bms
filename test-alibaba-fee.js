@@ -47,8 +47,8 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
   const note = doc.getElementById('alibabaFeeNote');
   ok(note && note.style.display === 'none', 'the note is hidden for a direct supplier');
   plat.value = 'Alibaba'; plat.dispatchEvent(new win.Event('change')); await wait(20);
-  ok(note.style.display !== 'none' && /payment processing fee/i.test(note.textContent) && /2\.99/.test(note.textContent), 'choosing Alibaba shows the note with the 2.99% default');
-  ok(rate.value === '2.99', 'default rate 2.99 is filled in: ' + rate.value);
+  ok(note.style.display !== 'none' && /payment fee/i.test(note.textContent) && /3%/.test(note.textContent), 'choosing Alibaba shows the note with the 3% default');
+  ok(rate.value === '3', 'default rate 3 is filled in: ' + rate.value);
 
   /* ---- 3. a quotation: Alibaba supplier adds the fee; other suppliers do not ---- */
   const alibaba = await win.DB.dbAdd('suppliers', { supplierNo: 'SUP-A', companyName: 'Alibaba Seller', platform: 'Alibaba', currency: 'USD', paymentFeePercent: 2.99, status: 'Active', createdAt: now });
@@ -64,7 +64,7 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
   set('.ln-supplier', String(alibaba), 'change'); await wait(40);
   ok(!!doc.querySelector('tr.fee-row .fee-rate'), 'choosing an Alibaba supplier shows the fee row');
   ok(near(Number(q().querySelector('.ln-price').value), (100 + 20 + 2.99) * 50 * 1.2), 'price now includes the fee before markup: ' + q().querySelector('.ln-price').value);
-  ok(/fee per unit/i.test(doc.querySelector('tr.fee-row .fee-out').textContent) && /freight is paid separately/i.test(doc.querySelector('tr.fee-row .fee-out').textContent), 'the fee row explains the base');
+  ok(/per unit/i.test(doc.querySelector('tr.fee-row .fee-out').textContent) && /unit cost only/i.test(doc.querySelector('tr.fee-row .fee-out').textContent), 'the fee row explains the base');
   ok(/Alibaba payment processing fees of/.test(doc.getElementById('totalsBox').textContent), 'the totals box shows the fee inside the internal cost');
   // tick freight in the same payment
   let fr = doc.querySelector('tr.fee-row .fee-freight'); fr.checked = true; fr.dispatchEvent(new win.Event('change')); await wait(40);

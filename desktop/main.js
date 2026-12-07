@@ -1,7 +1,7 @@
 /* main.js — the Hadrontech BMS desktop app (Electron).
    It shows the same BMS you already use (the files in ./app), in its own window, with its own data folder,
    so clearing browser history can never touch the data and no browser permission pop-ups are needed. */
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, WebContentsView } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const D = require('./datadir');
@@ -72,19 +72,50 @@ ipcMain.handle('fs:removeFile', (e, p) => { if (!okPath(p)) deny(); const s = fs
 
 /* ---- print preview: make a PDF of the document and show it in a viewer (zoom, page by page, Print and Save buttons) ---- */
 let previewN = 0;
-ipcMain.handle('print:preview', async (e) => {
-  const src = e.sender;
-  const pdf = await src.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', margins: { marginType: 'default' } });
+const PV_BAR = 52;
+const pvStates = new Map(); // preview window id -> { src, view, file, pct }
+const pageCount = (buf) => { const t = buf.toString('latin1'); const m = t.match(/\/Type\s*\/Page[^s]/g); return m ? m.length : 1; };
+async function pvRender(st, pct) {
+  pct = Math.max(30, Math.min(200, Math.round(pct)));
+  const pdf = await st.src.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', margins: { marginType: 'default' }, scale: pct / 100 });
   const file = path.join(app.getPath('temp'), `Hadrontech-BMS-print-${process.pid}-${++previewN}.pdf`);
   fs.writeFileSync(file, pdf);
+  const old = st.file; st.file = file; st.pct = pct;
+  st.view.webContents.loadFile(file);
+  if (old) setTimeout(() => { try { fs.unlinkSync(old); } catch (err) { /* ignore */ } }, 1500);
+  return { pct, pages: pageCount(pdf) };
+}
+async function pvPages(st, pct) {
+  const pdf = await st.src.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', margins: { marginType: 'default' }, scale: pct / 100 });
+  return pageCount(pdf);
+}
+ipcMain.handle('print:preview', async (e) => {
+  const src = e.sender;
   const owner = BrowserWindow.fromWebContents(src) || win;
   const pv = new BrowserWindow({ width: 960, height: 1040, parent: owner || undefined, title: 'Print preview', autoHideMenuBar: true, backgroundColor: '#525659',
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, plugins: true } });
+    webPreferences: { preload: path.join(__dirname, 'preload-bar.js'), sandbox: true, contextIsolation: true, nodeIntegration: false } });
   pv.setMenuBarVisibility(false);
-  pv.loadFile(file);
-  pv.on('closed', () => { try { fs.unlinkSync(file); } catch (err) { /* ignore */ } });
-  return { ok: true, file };
+  const view = new WebContentsView({ webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, plugins: true } });
+  pv.contentView.addChildView(view);
+  const layout = () => { const [w, h] = pv.getContentSize(); view.setBounds({ x: 0, y: PV_BAR, width: w, height: Math.max(0, h - PV_BAR) }); };
+  pv.on('resize', layout); layout();
+  const st = { src, view, file: null, pct: 100 };
+  pvStates.set(pv.webContents.id, st);
+  pv.loadFile(path.join(__dirname, 'preview-bar.html'));
+  const first = await pvRender(st, 100);
+  pv.on('closed', () => { pvStates.delete(pv.webContents.id); try { if (st.file) fs.unlinkSync(st.file); } catch (err) { /* ignore */ } });
+  return { ok: true, file: st.file, pages: first.pages };
 });
+ipcMain.handle('pvbar:scale', async (e, pct) => { const st = pvStates.get(e.sender.id); if (!st) return null; return pvRender(st, Number(pct) || 100); });
+// "Fit to 1 page": the largest scale (30-100%) at which the document still prints on one page
+ipcMain.handle('pvbar:fit', async (e) => {
+  const st = pvStates.get(e.sender.id); if (!st) return null;
+  if ((await pvPages(st, 100)) <= 1) return pvRender(st, 100);
+  let lo = 30, hi = 100; // lo = fits (assumed), hi = does not fit
+  while (hi - lo > 1) { const mid = Math.floor((lo + hi) / 2); if ((await pvPages(st, mid)) <= 1) lo = mid; else hi = mid; }
+  return pvRender(st, lo);
+});
+ipcMain.handle('pvbar:info', async (e) => { const st = pvStates.get(e.sender.id); return st ? { pct: st.pct } : null; });
 
 /* ---- window ---- */
 function createWindow() {

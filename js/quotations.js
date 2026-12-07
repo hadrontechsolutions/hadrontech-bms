@@ -511,7 +511,7 @@ async function renderQuoteForm(id) {
   }
   function defaultFeeRate(sp) {
     const r = sp && sp.paymentFeePercent !== '' && sp.paymentFeePercent != null ? Number(sp.paymentFeePercent) : NaN;
-    return r >= 0 ? r : (window.ALIBABA_DEFAULT_FEE_PERCENT || 2.99);
+    return r >= 0 ? r : (window.ALIBABA_DEFAULT_FEE_PERCENT || 3);
   }
   /** Called when a line gets its supplier (catalog pick or the Supplier box): an Alibaba supplier adds the processing fee, any other removes it.
       Returns true when a fee was just added (so the person can be told). */
@@ -533,15 +533,15 @@ async function renderQuoteForm(id) {
     const sp = alibabaSupplierOf(l);
     if (!l.platformFee && !sp) return '';
     const cell = 'class="internal-only-col" colspan="22" style="padding:6px 10px; font-size:12px; border-top:0;"';
-    if (!l.platformFee) {
-      return `<tr class="fee-row" data-fee-for="${l.lineId}"><td ${cell}><b>Alibaba payment processing fee</b> is not added to this line. <button type="button" class="btn-line btn-sm fee-add">Add the ${defaultFeeRate(sp)}% fee</button></td></tr>`;
-    }
+    const on = !!l.platformFee;
     return `<tr class="fee-row" data-fee-for="${l.lineId}"><td ${cell}>
-      <b>Alibaba payment processing fee</b> &nbsp;
-      <label>Rate <input class="fee-rate" type="number" min="0" step="0.01" value="${l.platformFeeRate ?? ''}" style="width:62px;"> %</label> &nbsp;
-      <label title="Tick only if the freight is paid in the same Alibaba payment. Freight paid separately is never charged this fee."><input class="fee-freight" type="checkbox" ${l.platformFeeFreight ? 'checked' : ''}> Freight is paid in the same Alibaba payment</label> &nbsp;
-      <label title="Tick if the Unit Cost you typed already includes Alibaba's fee, so it is not added again."><input class="fee-incl" type="checkbox" ${l.platformFeeIncluded ? 'checked' : ''}> Unit Cost already includes the fee</label>
-      <div class="fee-out muted-text" style="margin-top:3px;"></div></td></tr>`;
+      <label style="font-weight:600;"><input class="fee-on" type="checkbox" ${on ? 'checked' : ''}> Include Alibaba payment fee in cost &amp; profit (internal)</label>
+      ${on ? `&nbsp; <label>Rate <input class="fee-rate" type="number" min="0" step="0.01" value="${l.platformFeeRate ?? ''}" style="width:62px;"> %</label>
+      <details style="display:inline-block; margin-left:10px;"><summary class="muted-text" style="cursor:pointer;">Options</summary>
+        <label title="Tick only if the freight is paid in the same Alibaba payment. Freight paid separately is never charged this fee."><input class="fee-freight" type="checkbox" ${l.platformFeeFreight ? 'checked' : ''}> Freight is paid in the same Alibaba payment</label><br>
+        <label title="Tick if the Unit Cost you typed already includes Alibaba's fee, so it is not added again."><input class="fee-incl" type="checkbox" ${l.platformFeeIncluded ? 'checked' : ''}> Unit Cost already includes the fee</label>
+      </details>
+      <div class="fee-out muted-text" style="margin-top:3px;"></div>` : ''}</td></tr>`;
   }
   function feeOutText(l, qCur) {
     const ccy = l.costCurrency || qCur, rate = lineCostRate(l, qCur), qty = Number(l.qty) || 0;
@@ -549,7 +549,7 @@ async function renderQuoteForm(id) {
     const fpu = lineFeePerUnit(l);
     if (!(fpu > 0)) return 'No fee yet: enter a Unit Cost and a rate above 0.';
     const base = (Number(l.unitCost) || 0) + (l.platformFeeFreight ? lineFreightPerUnit(l) : 0);
-    return `Fee per unit ${formatMoney(fpu, ccy)}${ccy !== qCur ? ' (≈ ' + formatMoney(fpu * rate, qCur) + ')' : ''} on ${formatMoney(base, ccy)} paid through Alibaba (${l.platformFeeFreight ? 'unit cost + freight' : 'unit cost only; freight is paid separately'}) · for ${qty} unit${qty === 1 ? '' : 's'}: ${formatMoney(fpu * qty * rate, qCur)} · added to the cost before the markup and shown in the internal cost details.`;
+    return `${formatMoney(fpu * qty * rate, qCur)} for ${qty} unit${qty === 1 ? '' : 's'} (${formatMoney(fpu, ccy)} per unit${ccy !== qCur ? ', ≈ ' + formatMoney(fpu * rate, qCur) : ''}) · added to the cost before the markup · ${l.platformFeeFreight ? 'unit cost + freight' : 'unit cost only'}.`;
   }
 
   function currentCurrency() { return 'PHP'; } // this business always quotes customers in PHP
@@ -925,8 +925,12 @@ async function renderQuoteForm(id) {
           feeTr.querySelector('.fee-freight').addEventListener('change', (e) => { line.platformFeeFreight = e.target.checked; feeChanged(); });
           feeTr.querySelector('.fee-incl').addEventListener('change', (e) => { line.platformFeeIncluded = e.target.checked; feeChanged(); });
         }
-        const addBtn = feeTr.querySelector('.fee-add');
-        if (addBtn) addBtn.addEventListener('click', () => { applyPlatformFee(line); feeChanged(); });
+        const onEl = feeTr.querySelector('.fee-on');
+        if (onEl) onEl.addEventListener('change', () => {
+          if (onEl.checked) { const keep = line.platformFeeRate; applyPlatformFee(line); if (keep !== undefined && keep !== '') line.platformFeeRate = keep; }
+          else line.platformFee = false;
+          feeChanged();
+        });
         const out = feeTr.querySelector('.fee-out'); if (out) out.textContent = feeOutText(line, qCur);
       }
       updatePriceWarning(tr, line, qCur);

@@ -3,7 +3,7 @@
    ============================================================ */
 
 /** Alibaba's payment processing fee, used when a supplier on Alibaba has no rate of its own (editable per supplier and per quotation line). */
-window.ALIBABA_DEFAULT_FEE_PERCENT = 2.99;
+window.ALIBABA_DEFAULT_FEE_PERCENT = 3;
 const ALIBABA_DEFAULT_FEE_PERCENT = window.ALIBABA_DEFAULT_FEE_PERCENT;
 
 Entities.defineEntity({
@@ -52,7 +52,7 @@ Entities.defineEntity({
     const note = document.createElement('div');
     note.className = 'card-note'; note.id = 'alibabaFeeNote';
     note.style.cssText = 'grid-column:1/-1; background:#fff3e2; border:1px solid #e8c48a; border-radius:8px; padding:10px 12px; font-size:13px; line-height:1.5;';
-    note.innerHTML = `<b>Alibaba payment processing fee (allowance)</b><br>Alibaba charges a processing fee of about <b>${ALIBABA_DEFAULT_FEE_PERCENT}%</b> (e.g. on Maya payments) on what is paid <b>through Alibaba</b>, including shipping when it is paid in the same payment. Shipping or other charges paid separately are not included.<br>On a quotation, every line from an Alibaba supplier adds this fee to the cost <b>before</b> the markup, shown separately in the internal cost details. The rate can be changed per line, and a line can be marked "purchase cost already includes the fee" so it is never added twice.`;
+    note.innerHTML = `<b>Alibaba payment fee (allowance): ${ALIBABA_DEFAULT_FEE_PERCENT}%</b> — added to the cost of every quotation line from this supplier, before the markup. Change it per line if needed.`;
     (wrap || rate.parentElement).insertAdjacentElement('beforebegin', note);
     const sync = () => {
       const on = plat.value === 'Alibaba';

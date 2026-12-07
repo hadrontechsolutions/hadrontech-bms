@@ -12,11 +12,21 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(await pop.evaluate(() => typeof window.desktopPrint === 'object'), 'its Print button can ask for a preview');
   ok(await pop.evaluate(() => /desktopPrint/.test(String(window.print))), 'window.print is replaced by the preview request');
   await pop.click('button:has-text("Print")'); await wait(5000);
-  const wins = app.windows();
-  const pv = wins.find(w => w !== page && w !== pop);
+  const pv = app.windows().find(w => w !== page && w !== pop);
   ok(!!pv, 'pressing Print opens a second window (the preview)');
-  if (pv) { const u = pv.url(); ok(/\.pdf$/i.test(u), 'the preview shows a PDF: ' + u.slice(-40));
-    const f = decodeURI(u.replace('file:///', '').replace('file://', '')); const real = fs.existsSync(f) ? f : '/' + f; 
-    ok(fs.existsSync(real) && fs.statSync(real).size > 1000 && fs.readFileSync(real).slice(0, 4).toString() === '%PDF', 'a real PDF file was made (' + (fs.existsSync(real) ? fs.statSync(real).size : 0) + ' bytes)'); }
+  if (pv) {
+    ok(await pv.locator('#fit').count() === 1 && await pv.locator('#pct').count() === 1, 'the preview has a Scale box and a "Fit to 1 page" button');
+    const tmp = os.tmpdir(); const pdfs = () => fs.readdirSync(tmp).filter(f => /^Hadrontech-BMS-print-.*\.pdf$/.test(f));
+    ok(pdfs().length >= 1 && fs.readFileSync(path.join(tmp, pdfs()[0])).slice(0, 4).toString() === '%PDF', 'a real PDF file was made');
+    await pv.fill('#pct', '60'); await pv.click('#apply'); await wait(2500);
+    ok(/Scale 60%/.test(await pv.textContent('#msg')), 'typing a scale re-makes the preview: ' + await pv.textContent('#msg'));
+    await pv.click('#fit'); await wait(6000);
+    const m = await pv.textContent('#msg'); ok(/1 page/.test(m), 'Fit to 1 page: ' + m);
+  }
+  // a document that is a little too long for one page: fit must bring it to one page at a scale under 100%
+  await pop.evaluate(() => { document.body.innerHTML = '<div style="height:1180px;background:#eee">Long page</div>'; });
+  await pop.click ? 0 : 0;
+  const pv2 = pv; if (pv2) { await pv2.click('#reset'); await wait(2500); const m0 = await pv2.textContent('#msg'); console.log('reset:', m0);
+    await pv2.click('#fit'); await wait(8000); const m1 = await pv2.textContent('#msg'); ok(/1 page/.test(m1), 'long document fits to one page: ' + m1); const pc = Number((m1.match(/Scale (\d+)%/) || [])[1]); ok(/2 pages/.test(m0) ? pc < 100 : true, 'scale lowered only when needed (' + pc + '%)'); }
   await app.close(); console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('ERR', e.message); process.exit(1); });

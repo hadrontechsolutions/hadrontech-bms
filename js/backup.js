@@ -309,11 +309,12 @@ async function exportFullBackup() {
   // Desktop app: no 'Save As' window every time. With no backup folder chosen yet, ask for the folder once (it is remembered), then save there.
   if (!rememberedFolder && window.__bmsDesktop && window.showDirectoryPicker) {
     try {
-      toast('Choose the folder where your backups will be saved. You are asked only this once.');
+      toast('No backup folder is chosen yet. Pick one now: it is saved as your Backup Folder and used for every backup from here on.');
       const picked = await window.showDirectoryPicker({ mode: 'readwrite' });
       settings.backupFolderHandle = picked;
       await DB.dbPut('settings', settings);
       rememberedFolder = picked;
+      try { if (document.getElementById('btnChooseFolder')) renderBackupPage(); } catch (e2) { /* card refresh is cosmetic */ }
     } catch (err) {
       if (err && err.name === 'AbortError') { toast('Backup not saved: no folder chosen.'); return; }
     }
