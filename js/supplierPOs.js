@@ -151,7 +151,7 @@ Router.route('/supplier-pos', async () => {
   draw(all);
 });
 
-Router.route('/supplier-pos/:id', (p) => renderSPODetail(p.id));
+Router.route('/supplier-pos/:id', (p) => { if (!/^\d+$/.test(String(p.id))) { Router.navigate('/supplier-pos'); return; } return renderSPODetail(p.id); });
 
 let SPO_SETTINGS = null; // Settings, loaded when a Supplier PO page opens (for the single exchange-rate rule)
 async function renderSPODetail(id) {

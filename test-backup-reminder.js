@@ -16,7 +16,7 @@ async function main() {
   // jsdom doesn't implement real downloads — stub so exportFullBackup doesn't throw
   window.URL.createObjectURL = () => 'blob:stub';
 
-  const scripts = [...dom.window.document.querySelectorAll('script[src]')].map(s => s.getAttribute('src'));
+  const scripts = [...dom.window.document.querySelectorAll('script[src]')].map(s => s.getAttribute('src')).filter(s => s !== 'js/app.js');
   for (const src of scripts) dom.window.eval(fs.readFileSync(path.join(APP, src), 'utf8'));
   const win = dom.window;
   const wait = (ms) => new Promise(r => setTimeout(r, ms));

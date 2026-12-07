@@ -175,9 +175,10 @@ function soMarginFigures(so, supplierPOs, addCosts) {
   const reason = (so.currency || 'PHP') !== 'PHP' ? `This order is in ${so.currency}, so the profit after additional costs is not worked out here.` : '';
   const lines = so.lines || [];
   let sales = 0;
-  lines.forEach(l => { sales = r2(sales + QuoteCalc.computeLine(l, so.currency).net); });
+  let feeTotal = 0;
+  lines.forEach(l => { const c = QuoteCalc.computeLine(l, so.currency); sales = r2(sales + c.net); feeTotal = r2(feeTotal + (c.platformFee || 0)); });
   const gp = typeof soGrossProfit === 'function' ? soGrossProfit(so) : 0;
-  return { addTotal, sales, gp, reason, margin: reason ? null : r2(gp - addTotal) };
+  return { addTotal, sales, gp, feeTotal, reason, margin: reason ? null : r2(gp - addTotal) };
 }
 
 /** "Additional Costs" card: unexpected costs we absorb on this order (import duties, courier, brokerage...).
@@ -208,7 +209,7 @@ function soCostsCardHTML(so, supplierPOs, addCosts) {
       <h4 style="margin:16px 0 6px;">Profit on this order (PHP) — same basis as the Gross Profit report and Distributions</h4>
       <div class="detail-grid">
         <div class="detail-item"><div class="detail-label">${escapeHtml(vatSalesLabel(so.vatMode, 'Order sales'))}</div><div class="detail-value">${money(f.sales)}</div></div>
-        <div class="detail-item"><div class="detail-label">Gross profit as ordered (sales less quoted cost)</div><div class="detail-value">${f.reason ? '—' : money(f.gp)}</div></div>
+        <div class="detail-item"><div class="detail-label">Gross profit as ordered (sales less quoted cost)</div><div class="detail-value">${f.reason ? '—' : money(f.gp)}</div>${f.feeTotal > 0 ? `<div class="muted-text" style="font-size:11px;">The quoted cost includes Alibaba payment fees of ${money(f.feeTotal)}.</div>` : ''}</div>
         <div class="detail-item"><div class="detail-label">Additional costs paid (unexpected)</div><div class="detail-value ${f.addTotal > 0 ? 'cost-red' : ''}">${money(f.addTotal)}</div></div>
         <div class="detail-item"><div class="detail-label">Profit after additional costs</div><div class="detail-value ${f.margin != null && f.sales > 0 && f.margin / f.sales < 0.10 ? 'cost-red' : ''}">${f.margin == null ? '—' : `<b>${money(f.margin)}</b>${f.sales > 0 ? ` <span class="muted-text">(${(f.margin / f.sales * 100).toFixed(1)}% of sales)</span>` : ''}`}</div></div>
       </div>

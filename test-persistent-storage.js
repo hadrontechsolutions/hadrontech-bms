@@ -21,6 +21,7 @@ async function loadApp(storageMock, opts) {
   const scripts = [...dom.window.document.querySelectorAll('script[src]')].map(s => s.getAttribute('src')).filter(s => s !== 'js/app.js');
   for (const src of scripts) dom.window.eval(fs.readFileSync(path.join(APP, src), 'utf8'));
   dom.window.eval(fs.readFileSync(path.join(APP, 'js/app.js'), 'utf8'));
+  await new Promise(r => setTimeout(r, 600));   // let the app finish its own start-up before the test adds records
   await window.DB.openDB(); await window.DB.ensureCounters();
   if (!opts.clean) await window.DB.dbAdd('customers', { customerNo: 'CUST-REAL', companyName: 'Real Customer Co.', status: 'Active', createdBy: 'Tester', createdAt: 'x', updatedAt: 'x' });
   if (opts.daysSinceBackup !== undefined) {

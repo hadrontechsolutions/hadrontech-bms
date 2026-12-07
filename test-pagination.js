@@ -22,7 +22,7 @@ async function main() {
     const d = new Date(2026, 0, 1 + i).toISOString();
     await win.DB.dbAdd('quotations', {
       quotationNo: `HT-Q-2026-${String(i).padStart(4, '0')}`, customerId: custId, revision: 0, isLatest: true,
-      status: 'Sent', date: '2026-09-01', validUntil: '2026-12-01', currency: 'PHP', subtotal: 1000, vatTotal: 0, freight: 0, other: 0,
+      status: 'Sent', date: '2026-09-01', validUntil: '2099-12-01', currency: 'PHP', subtotal: 1000, vatTotal: 0, freight: 0, other: 0,
       grandTotal: 1000, costTotal: 800, grossProfit: 200, grossMarginPercent: 20, createdAt: d, updatedAt: d
     });
   }
@@ -59,7 +59,7 @@ async function main() {
     const d = new Date(2026, 1, 1 + i).toISOString();
     const id = await win.DB.dbAdd('quotations', {
       quotationNo: `HT-Q-2026-${String(i).padStart(4, '0')}`, customerId: custId, revision: 0, isLatest: true,
-      status: 'Sent', date: '2026-09-01', validUntil: '2026-12-01', currency: 'PHP', subtotal: 1000, vatTotal: 0, freight: 0, other: 0,
+      status: 'Sent', date: '2026-09-01', validUntil: '2099-12-01', currency: 'PHP', subtotal: 1000, vatTotal: 0, freight: 0, other: 0,
       grandTotal: 1000, costTotal: 800, grossProfit: 200, grossMarginPercent: 20, rfqRef: 'PAGE-RESET-BATCH', createdAt: d, updatedAt: d
     });
     distinctIds.push(id);
