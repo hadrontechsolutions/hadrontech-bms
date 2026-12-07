@@ -52,13 +52,13 @@ Entities.defineEntity({
     const note = document.createElement('div');
     note.className = 'card-note'; note.id = 'alibabaFeeNote';
     note.style.cssText = 'grid-column:1/-1; background:#fff3e2; border:1px solid #e8c48a; border-radius:8px; padding:10px 12px; font-size:13px; line-height:1.5;';
-    note.innerHTML = `<b>Alibaba payment fee (allowance): ${ALIBABA_DEFAULT_FEE_PERCENT}%</b> — added to the cost of every quotation line from this supplier, before the markup. Change it per line if needed.`;
+    note.innerHTML = `<b>Alibaba payment fee (allowance): ${Number(ALIBABA_DEFAULT_FEE_PERCENT).toFixed(1)}%</b> — added to your internal cost and profit on every quotation line from this supplier. The customer's price is not changed. Change it per line if needed.`;
     (wrap || rate.parentElement).insertAdjacentElement('beforebegin', note);
     const sync = () => {
       const on = plat.value === 'Alibaba';
       note.style.display = on ? '' : 'none';
       if (wrap) wrap.style.display = on ? '' : 'none';
-      if (on && rate.value === '') rate.value = ALIBABA_DEFAULT_FEE_PERCENT;
+      if (on && rate.value === '') rate.value = Number(ALIBABA_DEFAULT_FEE_PERCENT).toFixed(1);
     };
     plat.addEventListener('change', sync); sync();
   },

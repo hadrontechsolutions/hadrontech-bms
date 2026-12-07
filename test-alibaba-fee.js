@@ -27,9 +27,9 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
   ok(near(QC.lineFeePerUnit({ ...base, platformFeeFreight: true }), 3.588), 'fee on cost + freight when paid in the same payment ((100+20) x 2.99%)');
   ok(QC.lineFeePerUnit({ ...base, platformFeeIncluded: true }) === 0, 'cost already includes the fee -> not added again');
   ok(QC.lineFeePerUnit({ ...base, platformFee: false }) === 0 && QC.lineFeePerUnit({ ...base, platformFeeRate: 0 }) === 0, 'no fee when off or rate 0');
-  // price: (cost + freight/unit + fee/unit) x rate x (1 + markup)
+  // price: the fee is internal only, so the price is (cost + freight/unit) x rate x (1 + markup)
   const price = QC.lineCalcPrice(base, 'PHP');
-  ok(near(price, (100 + 20 + 2.99) * 50 * 1.2), 'selling price = total cost x (1 + markup): ' + price);
+  ok(near(price, (100 + 20) * 50 * 1.2), "selling price does not include the fee: " + price);
   const c = QC.computeLine({ ...base, unitPrice: price, discountPercent: 0, vatRate: 0 }, 'PHP');
   ok(near(c.costTotal, (100 * 10 + 200 + 29.9) * 50), 'line cost includes the fee for the whole quantity: ' + c.costTotal);
   ok(near(c.platformFee, 29.9 * 50), 'fee shown on its own (in PHP): ' + c.platformFee);
@@ -47,8 +47,8 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
   const note = doc.getElementById('alibabaFeeNote');
   ok(note && note.style.display === 'none', 'the note is hidden for a direct supplier');
   plat.value = 'Alibaba'; plat.dispatchEvent(new win.Event('change')); await wait(20);
-  ok(note.style.display !== 'none' && /payment fee/i.test(note.textContent) && /3%/.test(note.textContent), 'choosing Alibaba shows the note with the 3% default');
-  ok(rate.value === '3', 'default rate 3 is filled in: ' + rate.value);
+  ok(note.style.display !== 'none' && /payment fee/i.test(note.textContent) && /3\.0%/.test(note.textContent), 'choosing Alibaba shows the note with the 3.0% default');
+  ok(rate.value === '3.0', 'default rate 3.0 is filled in: ' + rate.value);
 
   /* ---- 3. a quotation: Alibaba supplier adds the fee; other suppliers do not ---- */
   const alibaba = await win.DB.dbAdd('suppliers', { supplierNo: 'SUP-A', companyName: 'Alibaba Seller', platform: 'Alibaba', currency: 'USD', paymentFeePercent: 2.99, status: 'Active', createdAt: now });
@@ -63,18 +63,15 @@ const near = (a, b) => Math.abs(a - b) < 0.006;
   ok(!doc.querySelector('tr.fee-row'), 'no fee row for a line with no Alibaba supplier');
   set('.ln-supplier', String(alibaba), 'change'); await wait(40);
   ok(!!doc.querySelector('tr.fee-row .fee-rate'), 'choosing an Alibaba supplier shows the fee row');
-  ok(near(Number(q().querySelector('.ln-price').value), (100 + 20 + 2.99) * 50 * 1.2), 'price now includes the fee before markup: ' + q().querySelector('.ln-price').value);
-  ok(/per unit/i.test(doc.querySelector('tr.fee-row .fee-out').textContent) && /unit cost only/i.test(doc.querySelector('tr.fee-row .fee-out').textContent), 'the fee row explains the base');
+  ok(near(Number(q().querySelector('.ln-price').value), (100 + 20) * 50 * 1.2), 'the customer price is NOT changed by the fee: ' + q().querySelector('.ln-price').value);
+  ok(/per unit/i.test(doc.querySelector('tr.fee-row .fee-out').textContent) && /for 1 unit|for \d+ unit/i.test(doc.querySelector('tr.fee-row .fee-out').textContent), 'the fee row shows the PHP fee beside the box');
   ok(/Alibaba payment processing fees of/.test(doc.getElementById('totalsBox').textContent), 'the totals box shows the fee inside the internal cost');
-  // tick freight in the same payment
-  let fr = doc.querySelector('tr.fee-row .fee-freight'); fr.checked = true; fr.dispatchEvent(new win.Event('change')); await wait(40);
-  ok(near(Number(q().querySelector('.ln-price').value), (100 + 20 + 3.588) * 50 * 1.2), 'freight in the same payment raises the fee base');
   // rate editable per line
   let re = doc.querySelector('tr.fee-row .fee-rate'); re.value = '3'; re.dispatchEvent(new win.Event('change')); await wait(40);
-  ok(near(Number(q().querySelector('.ln-price').value), (100 + 20 + 3.6) * 50 * 1.2), 'the rate can be changed on the line (3%)');
-  // already includes
-  let inc = doc.querySelector('tr.fee-row .fee-incl'); inc.checked = true; inc.dispatchEvent(new win.Event('change')); await wait(40);
-  ok(near(Number(q().querySelector('.ln-price').value), (100 + 20) * 50 * 1.2), 'cost already includes the fee -> fee not added twice');
+  ok(near(Number(q().querySelector('.ln-price').value), (100 + 20) * 50 * 1.2), 'changing the rate leaves the price alone');
+  // untick the box: the fee is gone from the line
+  let inc = doc.querySelector('tr.fee-row .fee-on'); inc.checked = false; inc.dispatchEvent(new win.Event('change')); await wait(40);
+  ok(near(Number(q().querySelector('.ln-price').value), (100 + 20) * 50 * 1.2), 'unticking the fee leaves the price alone');
   ok(!/Alibaba payment processing fees of/.test(doc.getElementById('totalsBox').textContent), 'no fee line in totals when nothing is added');
   // switching to a direct supplier removes the fee
   set('.ln-supplier', String(direct), 'change'); await wait(40);
