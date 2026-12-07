@@ -1,6 +1,6 @@
 Unicode true
 !define APPNAME "Hadrontech BMS"
-!define VERSION "1.0.2"
+!define VERSION "1.0.3"
 !define EXE "Hadrontech BMS.exe"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HadrontechBMS"
 !include MUI2.nsh
@@ -26,7 +26,7 @@ BrandingText "Hadrontech Industrial Solutions"
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
-VIProductVersion "1.0.2.0"
+VIProductVersion "1.0.3.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "CompanyName" "Hadrontech Industrial Solutions"
 VIAddVersionKey "FileDescription" "${APPNAME} installer"
