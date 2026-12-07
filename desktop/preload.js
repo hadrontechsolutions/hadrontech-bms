@@ -14,5 +14,9 @@ contextBridge.exposeInMainWorld('desktopBMS', {
   writeFile: (p, bytes) => call('fs:writeFile', p, bytes),
   list: (p) => call('fs:list', p),
   mkdir: (p) => call('fs:mkdir', p),
-  removeFile: (p) => call('fs:removeFile', p)
+  removeFile: (p) => call('fs:removeFile', p),
+  dataInfo: () => call('data:info'),
+  dataShow: () => call('data:show'),
+  dataChange: () => call('data:change'),
+  dataDeleteOld: () => call('data:deleteOld')
 });

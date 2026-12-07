@@ -13,7 +13,7 @@ if (process.platform === 'win32') app.setAppUserModelId('com.hadrontech.bms');
 const testDir = process.env.BMS_TEST_USERDATA; // used only by the automated tests (keeps the test away from real data)
 const CFG_PATH = testDir ? path.join(testDir + '-config', 'Hadrontech BMS Settings.json') : path.join(app.getPath('appData'), 'Hadrontech BMS Settings.json');
 const DEFAULT_DATA = testDir || path.join(app.getPath('appData'), 'Hadrontech BMS');
-const resolved = D.resolveDataDir(CFG_PATH, DEFAULT_DATA);
+const resolved = D.resolveDataDir(CFG_PATH, DEFAULT_DATA, testDir ? null : { exeDir: path.dirname(process.execPath), systemDrive: process.env.SystemDrive || 'C:' });
 app.setPath('userData', resolved.dir);
 let startupNotice = resolved.notice;
 
@@ -75,6 +75,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1440, height: 900, minWidth: 1000, minHeight: 640, show: false, backgroundColor: '#f4f6fa',
     title: 'Hadrontech BMS', icon: path.join(__dirname, 'build', 'icon.png'),
+    ...(process.platform === 'win32' ? { titleBarStyle: 'hidden', titleBarOverlay: { color: '#151d2b', symbolColor: '#c3cee0', height: 53 } } : {}),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
   });
   win.once('ready-to-show', () => { win.show(); win.maximize(); });
@@ -112,6 +113,25 @@ function changeDataFolder() {
   const c = D.readConfig(CFG_PATH); c.pendingMove = { from: current, to: r[0] }; D.writeConfig(CFG_PATH, c);
   app.relaunch(); app.exit(0);
 }
+
+/* data moved by an earlier version did not record the old folder: if the Windows default still holds a BMS database and the data now lives elsewhere, that is the old copy */
+function noteLegacyOldCopy() {
+  const c = cfgNow(), dir = app.getPath('userData');
+  if (!c.oldCopy && c.dataDir && !D.same(DEFAULT_DATA, dir) && D.hasBmsData(DEFAULT_DATA)) { c.oldCopy = DEFAULT_DATA; try { D.writeConfig(CFG_PATH, c); } catch (e) { /* ignore */ } }
+}
+ipcMain.handle('data:info', () => { noteLegacyOldCopy(); const dir = app.getPath('userData'); return { dir, oldCopy: D.oldCopyToDelete(cfgNow(), dir) }; });
+ipcMain.handle('data:show', () => shell.openPath(app.getPath('userData')));
+ipcMain.handle('data:change', () => { changeDataFolder(); return true; });
+ipcMain.handle('data:deleteOld', () => {
+  noteLegacyOldCopy();
+  const dir = app.getPath('userData'), old = D.oldCopyToDelete(cfgNow(), dir);
+  if (!old) return { ok: false, message: 'There is no old copy to delete.' };
+  const go = dialog.showMessageBoxSync(win, { type: 'warning', buttons: ['Delete the old copy', 'Keep it'], defaultId: 1, cancelId: 1, title: 'Hadrontech BMS',
+    message: 'Delete the old data folder?', detail: `Old copy: ${old}\nIn use now: ${dir}\n\nOnly do this after you have checked that your records are all in the BMS. This cannot be undone.` });
+  if (go !== 0) return { ok: false, message: 'Kept.' };
+  try { fs.rmSync(old, { recursive: true, force: true }); const c = cfgNow(); delete c.oldCopy; D.writeConfig(CFG_PATH, c); return { ok: true }; }
+  catch (e) { return { ok: false, message: 'Could not delete it: ' + e.message }; }
+});
 
 function buildMenu() {
   const t = [

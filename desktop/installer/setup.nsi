@@ -1,6 +1,6 @@
 Unicode true
 !define APPNAME "Hadrontech BMS"
-!define VERSION "1.0.0"
+!define VERSION "1.0.1"
 !define EXE "Hadrontech BMS.exe"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HadrontechBMS"
 !include MUI2.nsh
@@ -26,7 +26,7 @@ BrandingText "Hadrontech Industrial Solutions"
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.0.1.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "CompanyName" "Hadrontech Industrial Solutions"
 VIAddVersionKey "FileDescription" "${APPNAME} installer"
@@ -43,15 +43,15 @@ Section "Install"
   File /r "..\desktop\dist\win-unpacked\*.*"
   File "icon.ico"
   WriteUninstaller "$INSTDIR\Uninstall Hadrontech BMS.exe"
-  CreateShortCut "$DESKTOP\Hadrontech BMS.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+  CreateShortCut "$DESKTOP\Hadrontech BMS.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\icon.ico" 0
   CreateDirectory "$SMPROGRAMS\Hadrontech BMS"
-  CreateShortCut "$SMPROGRAMS\Hadrontech BMS\Hadrontech BMS.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\${EXE}" 0
+  CreateShortCut "$SMPROGRAMS\Hadrontech BMS\Hadrontech BMS.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\icon.ico" 0
   CreateShortCut "$SMPROGRAMS\Hadrontech BMS\Uninstall Hadrontech BMS.lnk" "$INSTDIR\Uninstall Hadrontech BMS.exe"
   WriteRegStr HKCU "Software\Hadrontech BMS" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "${APPNAME}"
   WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNKEY}" "Publisher" "Hadrontech Industrial Solutions"
-  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\${EXE}"
+  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\icon.ico"
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall Hadrontech BMS.exe"'
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
@@ -63,7 +63,24 @@ Section "Uninstall"
   Pop $0
   Delete "$DESKTOP\Hadrontech BMS.lnk"
   RMDir /r "$SMPROGRAMS\Hadrontech BMS"
-  RMDir /r "$INSTDIR"
+  ; remove the program but keep a "Data" folder if the BMS stored the records beside the program
+  FindFirst $0 $1 "$INSTDIR\*.*"
+  rmloop:
+    StrCmp $1 "" rmdone
+    StrCmp $1 "." rmnext
+    StrCmp $1 ".." rmnext
+    StrCmp $1 "Data" rmnext
+    IfFileExists "$INSTDIR\$1\*.*" 0 rmfile
+      RMDir /r "$INSTDIR\$1"
+      Goto rmnext
+    rmfile:
+      Delete "$INSTDIR\$1"
+    rmnext:
+    FindNext $0 $1
+    Goto rmloop
+  rmdone:
+  FindClose $0
+  RMDir "$INSTDIR"
   DeleteRegKey HKCU "${UNKEY}"
   DeleteRegKey HKCU "Software\Hadrontech BMS"
   ; user data (%APPDATA%\Hadrontech BMS) is intentionally kept

@@ -89,4 +89,42 @@
     return [new FileHandleD(r.path)];
   };
   window.__bmsDesktop = true;
+
+  /* ---- look and feel inside the desktop app: the BMS top bar doubles as the window's title bar, slim scroll bars ---- */
+  document.documentElement.classList.add('desktop-app');
+  const st = document.createElement('style');
+  st.textContent = `
+    .desktop-app .topbar{-webkit-app-region:drag; user-select:none; padding-right:150px;}
+    .desktop-app .topbar button, .desktop-app .topbar a, .desktop-app .topbar input{-webkit-app-region:no-drag;}
+    .desktop-app ::-webkit-scrollbar{width:10px; height:10px;}
+    .desktop-app ::-webkit-scrollbar-button{display:none; width:0; height:0;}
+    .desktop-app ::-webkit-scrollbar-track{background:transparent;}
+    .desktop-app ::-webkit-scrollbar-thumb{background:#b3bdce; border-radius:8px; border:2px solid transparent; background-clip:content-box;}
+    .desktop-app ::-webkit-scrollbar-thumb:hover{background:#8e9bb3; background-clip:content-box; border:2px solid transparent;}
+    .desktop-app ::-webkit-scrollbar-corner{background:transparent;}
+    .desktop-app .app-sidebar::-webkit-scrollbar{width:8px;}
+    .desktop-app .app-sidebar::-webkit-scrollbar-thumb{background:#3a4966; background-clip:content-box; border:2px solid transparent;}
+  `;
+  document.head.appendChild(st);
+
+  /* ---- Backup & Restore page: where the data lives on this computer ---- */
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  window.DesktopUI = {
+    async mountDataFolderCard(el) {
+      if (!el || !api.dataInfo) return;
+      let info; try { info = await api.dataInfo(); } catch (e) { return; }
+      el.innerHTML = `<div class="card">
+        <h3 class="section-title">Data Folder (this computer)</h3>
+        <p class="muted-text">Your BMS records are stored in this folder. It is separate from the program, so updating or uninstalling the BMS does not delete it.</p>
+        <div style="margin:8px 0; font-weight:600; word-break:break-all;">${esc(info.dir)}</div>
+        <button class="btn-line" id="btnDataShow">Show Folder</button>
+        <button class="btn-amber" id="btnDataChange">Change Folder...</button>
+        ${info.oldCopy ? `<hr class="divider"><p class="muted-text">An old copy of the data is still at <b>${esc(info.oldCopy)}</b>. Once you have checked that all your records are in the BMS, you can delete it to free space.</p><button class="btn-danger" id="btnDataDeleteOld">Delete the Old Copy...</button>` : ''}
+      </div>`;
+      el.querySelector('#btnDataShow').onclick = () => api.dataShow();
+      el.querySelector('#btnDataChange').onclick = () => api.dataChange();
+      const d = el.querySelector('#btnDataDeleteOld');
+      if (d) d.onclick = async () => { const r = await api.dataDeleteOld(); if (r && r.ok) { if (window.toast) toast('Old copy deleted.'); this.mountDataFolderCard(el); } else if (r && r.message && r.message !== 'Kept.' && window.toast) toast(r.message); };
+    }
+  };
 })();

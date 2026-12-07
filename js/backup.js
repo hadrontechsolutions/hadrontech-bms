@@ -29,6 +29,8 @@ async function renderBackupPage() {
       </div>
     </div>
 
+    <div id="dataFolderCard"></div>
+
     <div class="card">
       <h3 class="section-title">Current Data</h3>
       <table class="data-table compact"><tbody>
@@ -84,6 +86,7 @@ async function renderBackupPage() {
     </div>
   `;
 
+  if (window.DesktopUI) window.DesktopUI.mountDataFolderCard(document.getElementById('dataFolderCard'));
   document.getElementById('btnExportJson').onclick = exportFullBackup;
   document.getElementById('btnImportJson').onclick = chooseRestoreFile;
   document.getElementById('fileRestore').addEventListener('change', handleRestoreFile);

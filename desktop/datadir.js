@@ -45,12 +45,26 @@ function copyData(from, to) {
   return files;
 }
 
+/** True when the program lives on a Windows drive letter other than the system drive (e.g. D: while Windows is on C:). */
+function onOtherDrive(exeDir, systemDrive) {
+  const m = /^([A-Za-z]):[\\/]/.exec(String(exeDir || ''));
+  return !!m && m[1].toUpperCase() !== String(systemDrive || 'C:').slice(0, 1).toUpperCase();
+}
+
 /** Called at start-up, before Chromium opens the database. Applies a move the person asked for last time.
     Returns { dir, notice } — dir is the data folder to use; notice (if any) is a message to show after the window opens. */
-function resolveDataDir(cfgPath, defaultDir) {
+function resolveDataDir(cfgPath, defaultDir, opts) {
   const cfg = readConfig(cfgPath);
   let dir = cfg.dataDir || defaultDir;
   let notice = '';
+  /* First start with no saved choice: if the program was installed on a drive other than Windows' own (say D:),
+     keep the data on that drive too (a "Data" folder beside the program) — unless data already exists in the Windows default. */
+  if (!cfg.dataDir && opts && opts.exeDir && opts.systemDrive) {
+    if (onOtherDrive(opts.exeDir, opts.systemDrive) && !hasBmsData(defaultDir)) {
+      dir = path.join(opts.exeDir, 'Data');
+      try { fs.mkdirSync(dir, { recursive: true }); cfg.dataDir = dir; writeConfig(cfgPath, cfg); } catch (e) { dir = defaultDir; delete cfg.dataDir; }
+    }
+  }
   if (cfg.pendingMove && cfg.pendingMove.to) {
     const to = cfg.pendingMove.to, from = cfg.pendingMove.from || dir;
     const bad = checkMoveTarget(from, to);
@@ -60,7 +74,7 @@ function resolveDataDir(cfgPath, defaultDir) {
       try {
         copyData(from, to);
         if (!hasBmsData(to) && hasBmsData(from)) throw new Error('the copy did not contain the database');
-        cfg.dataDir = to; dir = to;
+        cfg.dataDir = to; dir = to; cfg.oldCopy = from;
         notice = `Your data now lives in ${to}.\nThe old copy in ${from} was left untouched — delete it yourself once you have checked that everything is there.`;
       } catch (e) {
         notice = `The data folder was NOT moved (${e.message}).\nYour data is still in ${from}.`;
@@ -81,4 +95,13 @@ function isAllowedPath(p, roots, files) {
   return (roots || []).some(r => inside(full, r));
 }
 
-module.exports = { readConfig, writeConfig, hasBmsData, isEmptyOrMissing, checkMoveTarget, copyData, resolveDataDir, isAllowedPath, same, inside };
+/** The old data folder left behind by a move may be deleted only if it is the one we recorded, still exists, and is clearly separate from the folder in use. */
+function oldCopyToDelete(cfg, currentDir) {
+  const old = cfg && cfg.oldCopy;
+  if (!old || !fs.existsSync(old)) return '';
+  if (same(old, currentDir) || inside(currentDir, old) || inside(old, currentDir)) return '';
+  if (path.dirname(path.resolve(old)) === path.resolve(old)) return ''; // a drive root
+  return old;
+}
+
+module.exports = { onOtherDrive, oldCopyToDelete, readConfig, writeConfig, hasBmsData, isEmptyOrMissing, checkMoveTarget, copyData, resolveDataDir, isAllowedPath, same, inside };

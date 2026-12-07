@@ -306,6 +306,44 @@ dialog#dlg[data-look="glass"] .flist li{background:color-mix(in srgb, var(--soft
 .lookpick .seg button{font-size:13px;padding:3px 10px}
 .toast{z-index:1000}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);background:#1a1c2c;color:#f4f4f4;padding:8px 14px;border-radius:8px;font-size:14px;z-index:20}
+
+/* ---- Light look: heads only, colored names, dotted task lines (the animated pixel office stays the default) ---- */
+.looksw{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface);align-self:center}
+.looksw button{border:0;background:none;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer;color:var(--muted)}
+.looksw button[aria-pressed="true"]{background:var(--ink);color:var(--surface);font-weight:700}
+.lookbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin:0 0 6px}
+.light{display:none;position:relative;border:1px solid var(--line);border-radius:14px;padding:18px 16px 14px;background-color:var(--soft);
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:28px 28px;background-position:-1px -1px}
+body[data-look="light"] .scroller{display:none !important}
+body[data-look="light"] #mainStage .light{display:block}
+.light .lg-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.light .lg-top{display:flex;justify-content:center;position:relative;z-index:1}
+.light .lg-row{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px;margin-top:96px;position:relative;z-index:1}
+@media (max-width:900px){.light .lg-row{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:22px}}
+.lg-p{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0;cursor:pointer;background:none;border:0;font:inherit;color:inherit;padding:2px}
+.lg-head{position:relative;width:62px;height:62px;border-radius:50%;background:var(--surface);border:3px solid var(--c);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.lg-p.mgr .lg-head{width:92px;height:92px;border-width:4px}
+.lg-head canvas{image-rendering:pixelated;display:block}
+.lg-wrap{position:relative}
+.lg-name{background:var(--c);color:#fff;font-weight:700;font-size:12px;line-height:1.25;padding:3px 10px;border-radius:12px;max-width:100%;overflow-wrap:anywhere}
+.lg-role{font-size:11px;color:var(--muted);line-height:1.25;max-width:100%}
+.lg-stat{font-size:11px;color:var(--ink);min-height:14px;line-height:1.25;max-width:100%}
+.lg-p.on .lg-head{box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 28%,transparent)}
+.lg-p.on .lg-stat{font-weight:700}
+.lg-bang{position:absolute;top:-6px;right:-8px;width:24px;height:24px;border-radius:50%;background:#f5a623;color:#1a1c2c;font-weight:800;font-size:15px;display:none;align-items:center;justify-content:center;border:2px solid #fff;z-index:2}
+.lg-p.alert .lg-bang{display:flex}
+.lg-tag{position:absolute;transform:translate(-50%,-50%);background:var(--surface);border:1px solid var(--c);color:var(--ink);font-size:11px;padding:1px 8px;border-radius:999px;white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis;z-index:2}
+.lg-ready{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;position:relative;z-index:1}
+.lg-ready h3{margin:0 0 4px;font-size:15px;font-family:var(--body)}
+.lg-ready ul{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.lg-ready li{font-size:13px;display:flex;gap:8px;align-items:baseline}
+.lg-ready li b{white-space:nowrap}
+.lg-note{margin:8px 0 0;font-size:12px;color:var(--muted);position:relative;z-index:1}
+@keyframes lgring{0%,100%{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--c) 10%,transparent)}}
+@keyframes lgflow{to{stroke-dashoffset:-18}}
+.lg-p.on .lg-head{animation:lgring 2.4s ease-in-out infinite}
+.lg-line.on{animation:lgflow 1.6s linear infinite}
+@media (prefers-reduced-motion: reduce){.lg-p.on .lg-head,.lg-line.on{animation:none}}
 </style>
 
 <div class="wrap">
@@ -4255,6 +4293,112 @@ legalReminders(); refreshAttention();
 renderDash();
 refreshAttention(); renderInbox(); renderReqs();
 document.getElementById('mainStage').appendChild(document.querySelector('.scroller'));
+
+/* ---- Light look: a calm view of the same team, read from the same live state (it changes nothing in the Office or the BMS) ---- */
+(function lightLook(){
+  const host = document.getElementById('mainStage');
+  const bar = document.createElement('div'); bar.className = 'lookbar';
+  bar.innerHTML = '<span class="sub">Office look:</span><div class="looksw" role="group" aria-label="How the Office looks"><button type="button" id="lookFull" aria-pressed="true" title="The animated pixel office">Full animation</button><button type="button" id="lookLight" aria-pressed="false" title="A calm view: heads, names and what each worker is doing">Light</button></div>';
+  host.insertBefore(bar, host.firstChild);
+  const box = document.createElement('div'); box.className = 'light'; box.id = 'lightStage';
+  box.innerHTML = '<svg class="lg-lines" id="lgLines" aria-hidden="true"></svg><div class="lg-top" id="lgTop"></div><div class="lg-row" id="lgRow"></div>' +
+    '<div class="lg-ready" id="lgReady"></div><p class="lg-note">Light view: the same team and the same live BMS data, without the walking and desk animation. Click the Manager for what is ready for you, the Secretary for reminders, Legal for what needs action, or anyone else for their character sheet. Hover over a name to see the job.</p>';
+  host.appendChild(box);
+  const els = {};
+  const sprite = k => { const st = TEAM[k].stand && TEAM[k].stand[0]; return st; };
+  function headCanvas(k, size){
+    const st = sprite(k), c = document.createElement('canvas');
+    if (!st){ c.width = c.height = size; return c; }
+    const hw = Math.min(st.width, 18), hh = Math.round(st.height * .5);     // the top half of the standing sprite = head and shoulders
+    const sx = Math.round((st.width - hw) / 2);
+    c.width = size; c.height = size; c.style.width = c.style.height = size + 'px';
+    const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    const sc = size / Math.max(hw, hh * 0.92);
+    g.drawImage(st, sx, 0, hw, hh, (size - hw * sc) / 2, size * 0.04, hw * sc, hh * sc);
+    return c;
+  }
+  function mk(k){
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lg-p' + (k === 'mgr' ? ' mgr' : ''); b.style.setProperty('--c', TEAM[k].color);
+    b.setAttribute('aria-label', TEAM[k].label);
+    const w = document.createElement('div'); w.className = 'lg-wrap';
+    const h = document.createElement('div'); h.className = 'lg-head'; h.appendChild(headCanvas(k, k === 'mgr' ? 92 : 62));
+    const bang = document.createElement('span'); bang.className = 'lg-bang'; bang.textContent = '!';
+    w.appendChild(h); w.appendChild(bang); b.appendChild(w);
+    const n = document.createElement('span'); n.className = 'lg-name'; n.textContent = TEAM[k].label; b.appendChild(n);
+    b.title = TEAM[k].label + ' — ' + TEAM[k].role;
+    const st = document.createElement('span'); st.className = 'lg-stat'; b.appendChild(st);
+    b.addEventListener('click', () => { if (k === 'mgr') openWorker('mgr'); else if (k === 'sec') openView('reminders'); else if (k === 'legal') openView('legal'); else openSheet(k); });
+    els[k] = {b, st, tags:null};
+    return b;
+  }
+  document.getElementById('lgTop').appendChild(mk('mgr'));
+  const row = document.getElementById('lgRow');
+  for (const k of STAFF_KEYS) row.appendChild(mk(k));
+  const svg = document.getElementById('lgLines'), NS = 'http://www.w3.org/2000/svg';
+  const lines = {}, tags = {};
+  for (const k of STAFF_KEYS){
+    const p = document.createElementNS(NS, 'path'); p.setAttribute('fill', 'none'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-dasharray', '2 7'); p.classList.add('lg-line');
+    p.style.stroke = TEAM[k].color; svg.appendChild(p); lines[k] = p;
+    const t = document.createElement('span'); t.className = 'lg-tag'; t.style.setProperty('--c', TEAM[k].color); t.hidden = true; box.appendChild(t); tags[k] = t;
+  }
+  const clean = t => String(t || '').replace(/…/g, '').trim();
+  const safe = (f, d) => { try { return f(); } catch (e){ return d; } };
+  function render(){
+    if (document.body.dataset.look !== 'light' || document.hidden) return;
+    const br = box.getBoundingClientRect(); if (!br.width) return;
+    const mh = els.mgr.b.querySelector('.lg-head').getBoundingClientRect();
+    const mx = mh.left + mh.width / 2 - br.left, my = mh.bottom - br.top;
+    svg.setAttribute('viewBox', '0 0 ' + br.width + ' ' + br.height);
+    for (const k of ORDER){
+      const p = people[k]; if (!p) continue;
+      const busy = p.state === 'busy';
+      const say = p.bubble && !p.bubble.hidden ? clean(p.bubble.textContent) : '';
+      const stat = busy ? (say || clean(p.badge && p.badge.textContent) || 'working') : p.state === 'meet' ? 'in a meeting' : p.state === 'break' ? 'on a short break' : '';
+      els[k].b.classList.toggle('on', !!busy);
+      els[k].st.textContent = stat;
+      const alert = k === 'mgr' ? (ATTN.mgr > 0) : k === 'sec' ? safe(() => remDue().length > 0, false) : k === 'legal' ? safe(() => legalActions().length > 0, false) : false;
+      els[k].b.classList.toggle('alert', !!alert);
+      if (k === 'mgr') continue;
+      const hh = els[k].b.querySelector('.lg-head').getBoundingClientRect();
+      const x = hh.left + hh.width / 2 - br.left, y = hh.top - br.top;
+      const L = lines[k], mid = my + (y - my) * .55;
+      L.setAttribute('d', 'M' + mx + ' ' + my + ' C ' + mx + ' ' + mid + ', ' + x + ' ' + mid + ', ' + x + ' ' + y);
+      L.style.strokeWidth = busy ? '3' : '2'; L.style.opacity = busy ? '1' : '.32'; L.classList.toggle('on', !!busy);
+      const T = tags[k];
+      if (busy && stat){ T.hidden = false; T.textContent = stat; T.style.left = (x + mx) / 2 + (x - mx) * 0 + 'px'; T.style.top = (my + y) / 2 + 'px'; T.style.left = (mx + (x - mx) * .62) + 'px'; T.style.top = (my + (y - my) * .62) + 'px'; }
+      else T.hidden = true;
+    }
+    // what is ready for the person: the Manager's finished work
+    const open = safe(() => REPORTS.filter(r => !r.closed), []), rd = document.getElementById('lgReady');
+    const key = open.map(r => (r.seen ? 's' : 'n') + (r.item && r.item.req ? r.item.req.id : (r.item && r.item.job ? r.item.job.title : ''))).join('|');
+    if (rd.dataset.k !== key){
+      rd.dataset.k = key;
+      if (!open.length) rd.innerHTML = '<h3>Ready for you</h3><span class="sub">Nothing is waiting. When a worker finishes something, the Manager shows a yellow ! and it appears here.</span>';
+      else {
+        rd.innerHTML = '<h3>Ready for you <span class="sub">(' + open.length + ')</span></h3><ul></ul><button type="button" class="btn primary" style="margin-top:8px" id="lgOpenMgr">Open the Manager</button>';
+        const ul = rd.querySelector('ul');
+        for (const r of open.slice(0, 5)){
+          const it = r.item, title = it.kind === 'job' ? (it.job.kind === 'product' ? 'Product checked: ' : 'Supplier checked: ') + it.job.title : 'Done: ' + it.req.text;
+          const li = document.createElement('li'); li.innerHTML = '<b style="color:' + TEAM[r.worker].color + '">' + esc(TEAM[r.worker].label) + '</b><span>' + esc(title) + (r.seen ? '' : ' <span class="sev urgent">New</span>') + '</span>'; ul.appendChild(li);
+        }
+        rd.querySelector('#lgOpenMgr').addEventListener('click', () => openWorker('mgr'));
+      }
+    }
+  }
+  const setLook = v => {
+    document.body.dataset.look = v;
+    document.getElementById('lookFull').setAttribute('aria-pressed', String(v !== 'light'));
+    document.getElementById('lookLight').setAttribute('aria-pressed', String(v === 'light'));
+    try { localStorage.setItem('ht-office-look', v); } catch (e){}
+    render(); if (window.fitTo) setTimeout(() => window.fitTo(), 30);
+  };
+  document.getElementById('lookFull').addEventListener('click', () => setLook('full'));
+  document.getElementById('lookLight').addEventListener('click', () => setLook('light'));
+  setInterval(render, 500); window.addEventListener('resize', render);
+  let saved = 'full'; try { saved = localStorage.getItem('ht-office-look') === 'light' ? 'light' : 'full'; } catch (e){}
+  setLook(saved);
+})();
+
 document.getElementById('mainBar').prepend(document.getElementById('prodStatus'));
 document.getElementById('mainBar').prepend(document.getElementById('ticker'));
 for (const k of ORDER){ const p = people[k]; p.x = p.seated.stand[0]; p.y = p.seated.stand[1]; }
@@ -4295,6 +4439,7 @@ packImg.src = PACK_SRC;
   window.fitTo = a => {
     if (a) avail = a;
     const cv = document.getElementById('cv'), wrap = document.querySelector('.wrap');
+    if (document.body.dataset.look === 'light' && wrap){ wrap.style.removeProperty('--office-maxw'); requestAnimationFrame(report); return; }   // the Light look uses the full width
     if (!avail || !cv || !wrap) { report(); return; }
     const other = contentH() - cv.getBoundingClientRect().height;   // menu bar, hint, padding
     const w = Math.max(560, Math.min(1080, Math.floor((avail - other) * 320 / 212)));

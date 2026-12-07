@@ -257,3 +257,9 @@ The same BMS runs as a standalone Windows program (Electron), so the data no lon
 ## Fixes made with the desktop app
 - Currency added in Settings is now saved immediately (`test-currency-saves-immediately.js`).
 - Office → Products: "already in the catalogue" now needs the same model number (or a near-identical description when a model is missing); different model numbers are never treated as duplicates (`test-office-duplicate-check.js`).
+
+## Version 1.0.1 (desktop)
+- Dark title bar (the BMS top bar is the window's title bar), slim scroll bars, menu bar hidden (shortcuts still work).
+- Backup & Restore page has a **Data Folder** card: show / change the folder, and delete the old copy after a move.
+- Installed on a drive other than Windows' own (e.g. D:), the data goes in a `Data` folder beside the program; uninstalling keeps it.
+- Office: **Full animation / Light** switch above the Office. Light = heads, colored names, dotted task lines, "Ready for you" list; reads the same live state (tests: `desktop/test/office-look.js`).
