@@ -125,15 +125,25 @@ function backupFilename(settings) {
    gracefully to the existing save-dialog / plain-file-input behavior everywhere else.
    ------------------------------------------------------------ */
 
+/** The remembered backup folder from the settings record, or null. In the desktop app a restored backup can carry a folder
+    from another computer or an empty placeholder from the browser version; only one with a real path counts. */
+function folderHandleOf(settings) {
+  const h = settings && settings.backupFolderHandle;
+  if (!h) return null;
+  if (window.__bmsDesktop) return typeof h.path === 'string' && h.path ? (window.desktopRehydrateHandle ? window.desktopRehydrateHandle(h) : h) : null;
+  return h;
+}
+
 async function hasBackupFolder() {
   const settings = await DB.getSettings();
-  return !!settings.backupFolderHandle;
+  return !!folderHandleOf(settings);
 }
 
 async function backupFolderStatusHTML() {
   const settings = await DB.getSettings();
-  if (!settings.backupFolderHandle) return `<span class="muted-text" style="font-weight:400;">No folder chosen yet — backups will ask where to save each time.</span>`;
-  return `📁 ${escapeHtml(settings.backupFolderHandle.name)}`;
+  const folder = folderHandleOf(settings);
+  if (!folder) return `<span class="muted-text" style="font-weight:400;">No folder chosen yet — backups will ask where to save each time.</span>`;
+  return `📁 ${escapeHtml(window.__bmsDesktop && folder.path ? folder.path : folder.name)}`;
 }
 
 /** Returns the remembered folder handle with read/write permission actually confirmed for
@@ -143,7 +153,7 @@ async function backupFolderStatusHTML() {
 async function getVerifiedBackupFolderHandle() {
   if (!window.showDirectoryPicker) return null;
   const settings = await DB.getSettings();
-  const handle = settings.backupFolderHandle;
+  const handle = folderHandleOf(settings);
   if (!handle) return null;
   try {
     let perm = await handle.queryPermission({ mode: 'readwrite' });

@@ -195,7 +195,7 @@ Router.route('/settings', async () => {
   currencyBody.addEventListener('input', (e) => {
     if (e.target.classList.contains('ccy-code')) { e.target.value = e.target.value.toUpperCase(); refreshDefaultCurrencyOptions(); }
   });
-  document.getElementById('btnAddCurrency').addEventListener('click', () => {
+  document.getElementById('btnAddCurrency').addEventListener('click', async () => {
     const code = document.getElementById('newCcyCode').value.trim().toUpperCase();
     const rate = Number(document.getElementById('newCcyRate').value);
     if (!code) { toast('Enter a currency code, e.g. SGD.', 'err'); return; }
@@ -207,7 +207,17 @@ Router.route('/settings', async () => {
     document.getElementById('newCcyCode').value = '';
     document.getElementById('newCcyRate').value = '';
     refreshDefaultCurrencyOptions();
-    markDirty();
+    // A new currency is saved the moment it is added (Products, Suppliers and Quotations can use it right away),
+    // so it can never be lost by leaving this page without pressing "Save Settings".
+    try {
+      const st = await DB.getSettings();
+      st.referenceRates = Object.assign({}, st.referenceRates || {}, { [code]: rate });
+      await DB.dbPut('settings', st);
+      toast(`${code} added and saved (1 ${code} = ₱${rate}). You can pick it on Products and Suppliers now.`);
+    } catch (err) {
+      markDirty(); // could not save it now: keep the "unsaved changes" warning so it is not lost silently
+      toast(`${code} was added to the list but could not be saved yet — press Save Settings.`, 'err');
+    }
   });
 
   // ---- Logo upload ----

@@ -245,3 +245,15 @@ not a surprise rebuild.
 ## Estimated import charges (quotation stage)
 
 Quotations carry an internal tick box, **Include estimated import charges in cost & profit** (on for new quotations; older quotations stay off until ticked). It counts only the **item cost** (no freight) of lines whose **cost currency is not PHP**, at the exchange rate on the line, adds the foreign lines together as one shipment, and estimates: customs processing charge, government fees, courier brokerage and its VAT (plus duty and import VAT when goods are above ₱10,000). The amount is spread over the foreign lines as `importCharge`, so Sales Orders, Order Profit, Gross Profit and Distributions include it automatically. Untick the box to compare margins with and without. Goods up to ₱10,000 (item cost only, tested on goods value — no freight) pay processing charge, government fees and brokerage only. Above ₱10,000, duty and import VAT are worked out on the **customs value = goods + freight**, at the **default estimated customs duty from Settings (5%, an unverified budgeting figure)**; the estimate is flagged "Unverified estimate" on the quotation form and detail page, and marking such a quotation Sent/Won asks for confirmation. Amounts are editable in **Settings > Import Charges**. Internal only; never printed for the customer. Code: `js/importCharges.js`; test: `test-import-estimate.js`.
+
+## Windows desktop app (Hadrontech BMS)
+
+The same BMS runs as a standalone Windows program (Electron), so the data no longer depends on the browser's history/cache.
+- Source: `desktop/` (`main.js`, `preload.js`, `datadir.js`, `scripts/prepare-app.js`, `test/`). `js/desktop.js` is a no-op in a normal browser; inside the desktop app it replaces the browser's folder pickers with native Windows dialogs, so backup-folder access never shows the browser permission pop-up.
+- Data lives in `%APPDATA%\Hadrontech BMS`; menu **Hadrontech BMS → Change data folder…** moves it (copy only, old copy is never deleted). Uninstalling keeps the data.
+- Build: `cd desktop && npm install && npm run prepare && npx electron-builder --win nsis --x64`; the installer used for delivery was built from `dist/win-unpacked` with NSIS (`installer/setup.nsi` style per-user install).
+- Desktop tests: `node test-desktop-backup.js` (in the BMS root) and `desktop/test/*.js` (run with xvfb under Linux).
+
+## Fixes made with the desktop app
+- Currency added in Settings is now saved immediately (`test-currency-saves-immediately.js`).
+- Office → Products: "already in the catalogue" now needs the same model number (or a near-identical description when a model is missing); different model numbers are never treated as duplicates (`test-office-duplicate-check.js`).

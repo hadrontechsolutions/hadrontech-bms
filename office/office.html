@@ -1794,14 +1794,21 @@ function checkProduct(o){
   }
   const miss = [['description','Description'], ['uom','Unit of Measure'], ['standardCost','Standard Cost']].filter(([k]) => !o[k]).map(([, l]) => l);
   if (miss.length) add('stop', 'Missing: ' + miss.join(', '), 'These are needed before the product can be quoted.');
+  /* A product counts as a duplicate only when it really is the same item:
+     - both have a model / part number: the same model is a duplicate, a DIFFERENT model never is
+       (two different models from the same supplier with a similar function are different products);
+     - otherwise the descriptions must be almost identical (90% of the words, checked both ways).
+     Being from the same supplier or having a similar function is NOT enough. */
   let best = null, bestS = 0;
+  const modelKey = v => String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
   for (const p of CAT.products){
-    let s = similarity(o.description, p.description);
-    if (o.modelNo && p.modelNo && o.modelNo.toLowerCase() === p.modelNo.toLowerCase()) s = 1;
-    if (sup && p.supplier && supNorm(p.supplier) === supNorm(sup[0])) s += .15;
+    const m1 = modelKey(o.modelNo), m2 = modelKey(p.modelNo);
+    let s;
+    if (m1 && m2) s = m1 === m2 ? 1 : 0;
+    else s = [...words(o.description)].join(' ') !== '' && [...words(o.description)].sort().join(' ') === [...words(p.description)].sort().join(' ') ? 1 : Math.min(similarity(o.description, p.description), similarity(p.description, o.description));
     if (s > bestS){ bestS = s; best = p; }
   }
-  const dup = best && bestS >= .7 ? best : null;
+  const dup = best && bestS >= .9 ? best : null;
   if (dup){
     const diffs = [], cmp = (label, a, b) => { if (String(a ?? '') !== String(b ?? '') && (a || b)) diffs.push(label + ': new ' + (a || '(blank)') + ' vs ' + dup.itemNo + ' ' + (b || '(blank)')); };
     cmp('Standard cost', o.standardCost, dup.standardCost); cmp('Currency', o.currency, dup.currency);

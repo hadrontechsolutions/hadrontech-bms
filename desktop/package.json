@@ -1,0 +1,57 @@
+{
+  "name": "hadrontech-bms-desktop",
+  "productName": "Hadrontech BMS",
+  "version": "1.0.0",
+  "description": "Hadrontech Business Management System (desktop app)",
+  "author": "Hadrontech Industrial Solutions",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "prepare-app": "node scripts/prepare-app.js",
+    "start": "electron .",
+    "dist": "node scripts/prepare-app.js && electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.hadrontech.bms",
+    "productName": "Hadrontech BMS",
+    "copyright": "Hadrontech Industrial Solutions",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "datadir.js",
+      "package.json",
+      "app/**/*"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Hadrontech BMS",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Hadrontech-BMS-Setup-${version}.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -1,0 +1,131 @@
+/* main.js — the Hadrontech BMS desktop app (Electron).
+   It shows the same BMS you already use (the files in ./app), in its own window, with its own data folder,
+   so clearing browser history can never touch the data and no browser permission pop-ups are needed. */
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const D = require('./datadir');
+
+app.setName('Hadrontech BMS');
+if (process.platform === 'win32') app.setAppUserModelId('com.hadrontech.bms');
+
+/* ---- data folder: decided before anything else touches the database ---- */
+const testDir = process.env.BMS_TEST_USERDATA; // used only by the automated tests (keeps the test away from real data)
+const CFG_PATH = testDir ? path.join(testDir + '-config', 'Hadrontech BMS Settings.json') : path.join(app.getPath('appData'), 'Hadrontech BMS Settings.json');
+const DEFAULT_DATA = testDir || path.join(app.getPath('appData'), 'Hadrontech BMS');
+const resolved = D.resolveDataDir(CFG_PATH, DEFAULT_DATA);
+app.setPath('userData', resolved.dir);
+let startupNotice = resolved.notice;
+
+/* only one copy of the BMS may run at a time (two would fight over the same database) */
+if (!testDir && !app.requestSingleInstanceLock()) { app.quit(); }
+let win = null;
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+
+/* ---- folders the BMS may read/write: only ones the person picked in a dialog (backup folder, a saved file) ---- */
+const cfgNow = () => D.readConfig(CFG_PATH);
+const allowedRoots = () => cfgNow().allowedRoots || [];
+const allowedFiles = new Set();
+const okPath = (p) => D.isAllowedPath(p, allowedRoots(), [...allowedFiles]);
+function rememberRoot(p) {
+  const c = cfgNow(); c.allowedRoots = Array.from(new Set([...(c.allowedRoots || []), p])); D.writeConfig(CFG_PATH, c);
+}
+const deny = () => { throw new Error('The BMS is not allowed to use that location. Choose the folder again in Backup & Restore.'); };
+
+ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataDir: app.getPath('userData'), platform: process.platform }));
+
+ipcMain.handle('dlg:chooseFolder', async (e, opts) => {
+  const r = await dialog.showOpenDialog(win, { title: (opts && opts.title) || 'Choose a folder', properties: ['openDirectory', 'createDirectory'] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  rememberRoot(r.filePaths[0]);
+  return { path: r.filePaths[0], name: path.basename(r.filePaths[0]) || r.filePaths[0] };
+});
+ipcMain.handle('dlg:saveFile', async (e, opts) => {
+  const r = await dialog.showSaveDialog(win, { defaultPath: (opts && opts.suggestedName) || 'backup.json', filters: [{ name: 'Hadrontech Backup', extensions: ['json'] }] });
+  if (r.canceled || !r.filePath) return null;
+  allowedFiles.add(path.resolve(r.filePath));
+  return { path: r.filePath, name: path.basename(r.filePath) };
+});
+ipcMain.handle('dlg:openFile', async (e, opts) => {
+  const r = await dialog.showOpenDialog(win, { defaultPath: opts && opts.startIn && okPath(opts.startIn) ? opts.startIn : undefined, properties: ['openFile'], filters: [{ name: 'Hadrontech Backup', extensions: ['json'] }, { name: 'All files', extensions: ['*'] }] });
+  if (r.canceled || !r.filePaths[0]) return null;
+  allowedFiles.add(path.resolve(r.filePaths[0]));
+  return { path: r.filePaths[0], name: path.basename(r.filePaths[0]) };
+});
+
+ipcMain.handle('fs:stat', (e, p) => {
+  if (!okPath(p)) deny();
+  try { const s = fs.statSync(p); return { exists: true, isFile: s.isFile(), isDirectory: s.isDirectory(), mtimeMs: s.mtimeMs, size: s.size }; }
+  catch (err) { if (err.code === 'ENOENT') return { exists: false }; throw err; }
+});
+ipcMain.handle('fs:readFile', (e, p) => { if (!okPath(p)) deny(); const s = fs.statSync(p); return { bytes: fs.readFileSync(p), mtimeMs: s.mtimeMs }; });
+ipcMain.handle('fs:writeFile', (e, p, bytes) => {
+  if (!okPath(p)) deny();
+  const tmp = p + '.part'; // written in full first, so a failed write can never leave a half-written backup behind
+  fs.writeFileSync(tmp, Buffer.from(bytes));
+  fs.renameSync(tmp, p);
+  return true;
+});
+ipcMain.handle('fs:list', (e, p) => { if (!okPath(p)) deny(); return fs.readdirSync(p, { withFileTypes: true }).map(d => ({ name: d.name, isDirectory: d.isDirectory() })); });
+ipcMain.handle('fs:mkdir', (e, p) => { if (!okPath(p)) deny(); fs.mkdirSync(p, { recursive: true }); return true; });
+ipcMain.handle('fs:removeFile', (e, p) => { if (!okPath(p)) deny(); const s = fs.statSync(p); if (!s.isFile()) throw new Error('Only files can be removed.'); fs.unlinkSync(p); return true; });
+
+/* ---- window ---- */
+function createWindow() {
+  win = new BrowserWindow({
+    width: 1440, height: 900, minWidth: 1000, minHeight: 640, show: false, backgroundColor: '#f4f6fa',
+    title: 'Hadrontech BMS', icon: path.join(__dirname, 'build', 'icon.png'),
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false }
+  });
+  win.once('ready-to-show', () => { win.show(); win.maximize(); });
+  win.loadFile(path.join(__dirname, 'app', 'index.html'));
+
+  // links to websites (e.g. a supplier's product listing) open in the normal browser, never inside the BMS
+  const external = (u) => /^https?:\/\//i.test(u);
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    if (external(url)) { shell.openExternal(url); return { action: 'deny' }; }
+    return { action: 'allow', overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } } }; // print previews (about:blank)
+  });
+  win.webContents.on('will-navigate', (e, url) => { if (external(url)) { e.preventDefault(); shell.openExternal(url); } });
+
+  // the BMS asks "leave this page?" when there is unsaved work or an overdue backup; Electron needs us to answer it
+  win.webContents.on('will-prevent-unload', (e) => {
+    const choice = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Stay', 'Close anyway'], defaultId: 0, cancelId: 0, title: 'Hadrontech BMS',
+      message: 'You have unsaved changes, or your last backup is getting old.', detail: 'Close the BMS anyway?' });
+    if (choice === 1) e.preventDefault();
+  });
+  win.webContents.on('did-fail-load', (e, code, desc) => dialog.showErrorBox('Hadrontech BMS', 'The BMS could not load (' + desc + ').'));
+  win.webContents.on('render-process-gone', (e, d) => dialog.showErrorBox('Hadrontech BMS', 'The BMS window stopped working (' + d.reason + '). Close it and open the BMS again; your data is safe.'));
+  win.on('closed', () => { win = null; });
+  win.webContents.once('did-finish-load', () => { if (startupNotice) { dialog.showMessageBox(win, { type: 'info', title: 'Hadrontech BMS', message: startupNotice }); startupNotice = ''; } });
+}
+
+function changeDataFolder() {
+  const current = app.getPath('userData');
+  const r = dialog.showOpenDialogSync(win, { title: 'Choose an EMPTY folder for the BMS data', properties: ['openDirectory', 'createDirectory'] });
+  if (!r || !r[0]) return;
+  const bad = D.checkMoveTarget(current, r[0]);
+  if (bad) { dialog.showMessageBoxSync(win, { type: 'warning', title: 'Hadrontech BMS', message: 'Cannot use that folder', detail: bad }); return; }
+  const go = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Move on restart', 'Cancel'], defaultId: 0, cancelId: 1, title: 'Hadrontech BMS',
+    message: 'Move the BMS data to this folder?', detail: `From: ${current}\nTo: ${r[0]}\n\nThe BMS will restart. The data is COPIED; the old copy stays where it is until you delete it yourself.` });
+  if (go !== 0) return;
+  const c = D.readConfig(CFG_PATH); c.pendingMove = { from: current, to: r[0] }; D.writeConfig(CFG_PATH, c);
+  app.relaunch(); app.exit(0);
+}
+
+function buildMenu() {
+  const t = [
+    { label: 'Hadrontech BMS', submenu: [
+      { label: 'Show data folder', click: () => shell.openPath(app.getPath('userData')) },
+      { label: 'Change data folder…', click: changeDataFolder },
+      { type: 'separator' },
+      { label: 'About', click: () => dialog.showMessageBox(win, { type: 'info', title: 'Hadrontech BMS', message: 'Hadrontech Business Management System', detail: `Desktop app version ${app.getVersion()}\nData folder: ${app.getPath('userData')}` }) },
+      { type: 'separator' }, { role: 'quit', label: 'Quit' } ] },
+    { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
+    { label: 'View', submenu: [{ role: 'reload' }, { role: 'forceReload' }, { type: 'separator' }, { role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }, { role: 'toggleDevTools', label: 'Developer tools' }] }
+  ];
+  Menu.setApplicationMenu(Menu.buildFromTemplate(t));
+}
+
+app.whenReady().then(() => { buildMenu(); createWindow(); app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); }); });
+app.on('window-all-closed', () => app.quit());
