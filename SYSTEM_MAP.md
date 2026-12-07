@@ -274,3 +274,6 @@ Each RFQ page has an "Emails sent for this RFQ" card (`note.emailLog[]`: `{id, t
 
 ## Desktop app (desktop/, js/desktop.js)
 `window.desktopBMS` (preload bridge) exists only inside the Electron app. `js/desktop.js` then defines `showDirectoryPicker`/`showSaveFilePicker`/`showOpenFilePicker` with path-based handles (stored in IndexedDB settings), and `backup.js` `folderHandleOf()` rehydrates them. Main process only allows reading/writing folders the user picked in a dialog. Browser behaviour is unchanged when the bridge is absent.
+
+## Alibaba payment processing fee (js/suppliers.js, js/quotations.js)
+Supplier (platform = Alibaba) has a default `paymentFeePercent` (2.99 when blank) and a note on the form. On a quotation line whose supplier is on Alibaba, `platformFee` is on with `platformFeeRate` (editable per line), `platformFeeFreight` (freight is in the same Alibaba payment, so the fee is charged on it too) and `platformFeeIncluded` (the Unit Cost already includes the fee, so nothing is added). `lineFeePerUnit` (cost currency) feeds `lineLandedUnitCost`, `lineCalcPrice` (price = total cost x (1 + markup)) and `computeLine.costTotal`/`platformFee`, so Gross Profit, Sales Orders (lines are cloned whole) and Order Profit include it. Lines saved before this feature carry no fee until "Add the fee" is pressed. Test: `test-alibaba-fee.js`.

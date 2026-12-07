@@ -121,9 +121,21 @@ function lineFreightPerUnit(l) {
   const qty = Number(l.qty) || 0;
   return qty > 0 ? f / qty : 0;
 }
-/** Landed unit cost in the quotation currency = (supplier unit cost + freight per unit) x rate. */
+/** Alibaba payment processing fee per unit, in the row's cost currency (0 when it does not apply).
+    The fee is charged on what is paid THROUGH Alibaba: the unit cost, plus freight only when the freight is in the same
+    Alibaba payment. Freight or other costs paid separately are never part of it. A line whose purchase cost already
+    includes the fee (platformFeeIncluded) gets none, so it is never added twice. The total fee for the row is this x qty,
+    so the fee is spread over the order quantity automatically. */
+function lineFeePerUnit(l) {
+  if (!l || !l.platformFee || l.platformFeeIncluded) return 0;
+  const rate = Number(l.platformFeeRate);
+  if (!(rate > 0)) return 0;
+  const paidViaPlatform = (Number(l.unitCost) || 0) + (l.platformFeeFreight ? lineFreightPerUnit(l) : 0);
+  return paidViaPlatform * rate / 100;
+}
+/** Landed unit cost in the quotation currency = (supplier unit cost + freight per unit + payment processing fee per unit) x rate. */
 function lineLandedUnitCost(l, quoteCurrency) {
-  return ((Number(l.unitCost) || 0) + lineFreightPerUnit(l)) * lineCostRate(l, quoteCurrency);
+  return ((Number(l.unitCost) || 0) + lineFreightPerUnit(l) + lineFeePerUnit(l)) * lineCostRate(l, quoteCurrency);
 }
 /** Calculated selling price per unit. New lines: landed unit cost x (1 + markup%).
     Legacy lines keep their original rule (markup on unit cost only, freight added at cost). */
@@ -131,7 +143,7 @@ function lineCalcPrice(l, quoteCurrency) {
   const m = 1 + (Number(l.markupPercent) || 0) / 100;
   if (isTotalFreight(l)) return r2(lineLandedUnitCost(l, quoteCurrency) * m);
   const rate = lineCostRate(l, quoteCurrency);
-  return r2((Number(l.unitCost) || 0) * rate * m + lineFreightPerUnit(l) * rate);
+  return r2(((Number(l.unitCost) || 0) + lineFeePerUnit(l)) * rate * m + lineFreightPerUnit(l) * rate);
 }
 /** Explicit conversion of an old per-unit freight line to a total-for-the-line figure.
     Saved Unit Price is left untouched (and protected from silent recalculation). */
@@ -207,16 +219,17 @@ function computeLine(l, quoteCurrency) {
   let costTotal;
   if (isTotalFreight(l)) {
     // (Supplier unit cost x Qty + Total line freight) x Exchange rate -- full precision, rounded once.
-    costTotal = r2((cost * qty + freight) * lineCostRate(l, quoteCurrency));
+    costTotal = r2((cost * qty + freight + lineFeePerUnit(l) * qty) * lineCostRate(l, quoteCurrency));
   } else {
     // Legacy per-unit freight line: original math, so saved totals do not move.
     const freightInQuoteCurrency = needsConversion ? r2(freight * rate) : freight;
-    costTotal = r2(qty * (costInQuoteCurrency + freightInQuoteCurrency));
+    costTotal = r2(qty * (costInQuoteCurrency + freightInQuoteCurrency) + lineFeePerUnit(l) * qty * lineCostRate(l, quoteCurrency));
   }
   // Estimated import charges (customs, brokerage...) spread onto this row by the quotation; 0 when switched off.
   const importCharge = Number(l.importCharge) || 0;
   costTotal = r2(costTotal + importCharge);
-  return { base, discAmt, net, vatAmt, costTotal, importCharge, lineTotal: r2(net + vatAmt) };
+  const platformFee = r2(lineFeePerUnit(l) * qty * lineCostRate(l, quoteCurrency));   // already inside costTotal; returned so it can be shown on its own
+  return { base, discAmt, net, vatAmt, costTotal, importCharge, platformFee, lineTotal: r2(net + vatAmt) };
 }
 
 /* ============================================================
@@ -238,13 +251,14 @@ function computeQuotationTotals(q) {
   const isMultiOption = optionValues.length >= 2;
 
   function computeForLineSet(lineSet) {
-    let subtotal = 0, vatTotal = 0, costTotal = 0, importEstimate = 0;
+    let subtotal = 0, vatTotal = 0, costTotal = 0, importEstimate = 0, platformFees = 0;
     lineSet.forEach(l => {
       const c = computeLine(l, q.currency);
       subtotal = r2(subtotal + c.net);
       vatTotal = r2(vatTotal + c.vatAmt);
       costTotal = r2(costTotal + c.costTotal);
       importEstimate = r2(importEstimate + c.importCharge);
+      platformFees = r2(platformFees + c.platformFee);
     });
     const overallDiscAmt = r2(subtotal * (Number(q.overallDiscountPercent) || 0) / 100);
     const netSubtotal = r2(subtotal - overallDiscAmt);
@@ -253,7 +267,7 @@ function computeQuotationTotals(q) {
     const grandTotal = r2(netSubtotal + vatTotal + freight + other);
     const grossProfit = r2(netSubtotal - costTotal);
     const grossMarginPercent = netSubtotal ? r2((grossProfit / netSubtotal) * 100) : 0;
-    return { subtotal, overallDiscAmt, netSubtotal, vatTotal, freight, other, grandTotal, costTotal, importEstimate, grossProfit, grossMarginPercent };
+    return { subtotal, overallDiscAmt, netSubtotal, vatTotal, freight, other, grandTotal, costTotal, importEstimate, platformFees, grossProfit, grossMarginPercent };
   }
 
   if (!isMultiOption) {
@@ -490,6 +504,54 @@ async function renderQuoteForm(id) {
       `<option value="${s.id}" ${String(s.id) === String(selectedId) ? 'selected' : ''}>${escapeHtml(s.companyName).slice(0, 25)}</option>`).join('');
   }
 
+  /** The Alibaba supplier of a line (null when the line's supplier is not on Alibaba). */
+  function alibabaSupplierOf(l) {
+    const sp = suppliers.find(x => String(x.id) === String(l.supplierId));
+    return sp && sp.platform === 'Alibaba' ? sp : null;
+  }
+  function defaultFeeRate(sp) {
+    const r = sp && sp.paymentFeePercent !== '' && sp.paymentFeePercent != null ? Number(sp.paymentFeePercent) : NaN;
+    return r >= 0 ? r : (window.ALIBABA_DEFAULT_FEE_PERCENT || 2.99);
+  }
+  /** Called when a line gets its supplier (catalog pick or the Supplier box): an Alibaba supplier adds the processing fee, any other removes it.
+      Returns true when a fee was just added (so the person can be told). */
+  function applyPlatformFee(l) {
+    const sp = alibabaSupplierOf(l);
+    if (sp) {
+      const wasOn = !!l.platformFee;
+      l.platformFee = true;
+      l.platformFeeRate = defaultFeeRate(sp);
+      if (l.platformFeeFreight === undefined) l.platformFeeFreight = false;
+      l.platformFeeIncluded = false;
+      return !wasOn;
+    }
+    delete l.platformFee; delete l.platformFeeRate; delete l.platformFeeFreight; delete l.platformFeeIncluded;
+    return false;
+  }
+  function feeRowHTML(l, qCur) {
+    if (l.lotRole === 'header') return '';
+    const sp = alibabaSupplierOf(l);
+    if (!l.platformFee && !sp) return '';
+    const cell = 'class="internal-only-col" colspan="22" style="padding:6px 10px; font-size:12px; border-top:0;"';
+    if (!l.platformFee) {
+      return `<tr class="fee-row" data-fee-for="${l.lineId}"><td ${cell}><b>Alibaba payment processing fee</b> is not added to this line. <button type="button" class="btn-line btn-sm fee-add">Add the ${defaultFeeRate(sp)}% fee</button></td></tr>`;
+    }
+    return `<tr class="fee-row" data-fee-for="${l.lineId}"><td ${cell}>
+      <b>Alibaba payment processing fee</b> &nbsp;
+      <label>Rate <input class="fee-rate" type="number" min="0" step="0.01" value="${l.platformFeeRate ?? ''}" style="width:62px;"> %</label> &nbsp;
+      <label title="Tick only if the freight is paid in the same Alibaba payment. Freight paid separately is never charged this fee."><input class="fee-freight" type="checkbox" ${l.platformFeeFreight ? 'checked' : ''}> Freight is paid in the same Alibaba payment</label> &nbsp;
+      <label title="Tick if the Unit Cost you typed already includes Alibaba's fee, so it is not added again."><input class="fee-incl" type="checkbox" ${l.platformFeeIncluded ? 'checked' : ''}> Unit Cost already includes the fee</label>
+      <div class="fee-out muted-text" style="margin-top:3px;"></div></td></tr>`;
+  }
+  function feeOutText(l, qCur) {
+    const ccy = l.costCurrency || qCur, rate = lineCostRate(l, qCur), qty = Number(l.qty) || 0;
+    if (l.platformFeeIncluded) return 'Not added: the Unit Cost already includes the fee.';
+    const fpu = lineFeePerUnit(l);
+    if (!(fpu > 0)) return 'No fee yet: enter a Unit Cost and a rate above 0.';
+    const base = (Number(l.unitCost) || 0) + (l.platformFeeFreight ? lineFreightPerUnit(l) : 0);
+    return `Fee per unit ${formatMoney(fpu, ccy)}${ccy !== qCur ? ' (≈ ' + formatMoney(fpu * rate, qCur) + ')' : ''} on ${formatMoney(base, ccy)} paid through Alibaba (${l.platformFeeFreight ? 'unit cost + freight' : 'unit cost only; freight is paid separately'}) · for ${qty} unit${qty === 1 ? '' : 's'}: ${formatMoney(fpu * qty * rate, qCur)} · added to the cost before the markup and shown in the internal cost details.`;
+  }
+
   function currentCurrency() { return 'PHP'; } // this business always quotes customers in PHP
 
   /** The cost figure a line's markup should be calculated against — always converted
@@ -551,7 +613,7 @@ async function renderQuoteForm(id) {
   }
   function syncLotHeaderDom() {
     const qCur = currentCurrency();
-    document.querySelectorAll('#linesBody tr').forEach(tr => {
+    document.querySelectorAll('#linesBody tr[data-lid]').forEach(tr => {
       const l = lines.find(x => x.lineId === tr.dataset.lid);
       if (!l || l.lotRole !== 'header') return;
       const priceEl = tr.querySelector('.ln-price');
@@ -562,7 +624,7 @@ async function renderQuoteForm(id) {
     });
   }
   function refreshLotHeaders() {
-    document.querySelectorAll('#linesBody tr').forEach(tr => {
+    document.querySelectorAll('#linesBody tr[data-lid]').forEach(tr => {
       const l = lines.find(x => x.lineId === tr.dataset.lid);
       if (l && l.lotRole === 'header') refreshLineInfo(tr, l);
     });
@@ -616,6 +678,7 @@ async function renderQuoteForm(id) {
         unitPrice: 0
       });
       l.costExchangeRate = referenceRate(l.costCurrency, qCur, settings);
+      applyPlatformFee(l);   // an Alibaba supplier adds the payment processing fee here too
       // Priced from its cost + freight + markup; a component that works out to zero (e.g. "as detailed below" items)
       // stays blank and is treated as part of the lot line above it.
       l.unitPrice = lineCalcPrice(l, qCur);
@@ -679,7 +742,8 @@ async function renderQuoteForm(id) {
         const perUnit = lineFreightPerUnit(line) * lineCostRate(line, qCur);
         const parts = [
           row(`Freight/unit: <b>${formatMoney(perUnit, qCur)}</b>`),
-          row(`Landed/unit: <b>${formatMoney(lineLandedUnitCost(line, qCur), qCur)}</b>`)
+          ...(lineFeePerUnit(line) > 0 ? [row(`Alibaba payment processing fee/unit (${Number(line.platformFeeRate)}%): <b>${formatMoney(lineFeePerUnit(line) * lineCostRate(line, qCur), qCur)}</b>`)] : []),
+          row(`Landed/unit${lineFeePerUnit(line) > 0 ? ' (includes the fee)' : ''}: <b>${formatMoney(lineLandedUnitCost(line, qCur), qCur)}</b>`)
         ];
         if (line.freightSource === 'catalog') parts.push(row(`<span class="muted-text">Catalog rate ${formatMoney(Number(line.catalogFreightPerUnit) || 0, costCcy)}/unit × qty. Type a freight amount to fix a different total.</span>`));
         if (line.freightNote) parts.push(row(`<span class="muted-text">${escapeHtml(line.freightNote)}</span>`));
@@ -788,10 +852,10 @@ async function renderQuoteForm(id) {
         <td class="ln-amount" style="text-align:right;font-family:var(--mono);white-space:nowrap;">${formatMoney(c.net, qCur)}</td>
         <td class="internal-only-col vat-col ln-amount-vat" style="text-align:right;font-family:var(--mono);white-space:nowrap;">${formatMoney(c.lineTotal, qCur)}</td>
         <td class="row-del" data-del="${l.lineId}">✕</td>
-      </tr>`;
+      </tr>${feeRowHTML(l, qCur)}`;
     }).join('');
 
-    body.querySelectorAll('tr').forEach(tr => {
+    body.querySelectorAll('tr[data-lid]').forEach(tr => {
       const lid = tr.dataset.lid;
       const line = lines.find(x => x.lineId === lid);
       const bind = (sel, field, isNum) => {
@@ -849,6 +913,22 @@ async function renderQuoteForm(id) {
       if (line.compNo) tr.querySelector('.ln-price').addEventListener('change', () => { normalizeLotGroups(); drawLines(); refreshTotals(); markDirty(); });
       bind('.ln-disc', 'discountPercent', true); bind('.ln-vat', 'vatRate', true);
       bind('.ln-rate', 'costExchangeRate', true);
+      const feeTr = body.querySelector(`tr.fee-row[data-fee-for="${lid}"]`);
+      if (feeTr) {
+        const feeChanged = () => {
+          if (!line.priceOverridden && !line.lotRole) line.unitPrice = lineCalcPrice(line, currentCurrency());
+          drawLines(); refreshTotals(); markDirty();
+        };
+        const rateEl = feeTr.querySelector('.fee-rate');
+        if (rateEl) {
+          rateEl.addEventListener('change', () => { line.platformFeeRate = Math.max(0, Number(rateEl.value) || 0); feeChanged(); });
+          feeTr.querySelector('.fee-freight').addEventListener('change', (e) => { line.platformFeeFreight = e.target.checked; feeChanged(); });
+          feeTr.querySelector('.fee-incl').addEventListener('change', (e) => { line.platformFeeIncluded = e.target.checked; feeChanged(); });
+        }
+        const addBtn = feeTr.querySelector('.fee-add');
+        if (addBtn) addBtn.addEventListener('click', () => { applyPlatformFee(line); feeChanged(); });
+        const out = feeTr.querySelector('.fee-out'); if (out) out.textContent = feeOutText(line, qCur);
+      }
       updatePriceWarning(tr, line, qCur);
       refreshLineInfo(tr, line);
       const openInfo = (btn, title, holderSel) => btn.addEventListener('click', (e) => {
@@ -899,7 +979,13 @@ async function renderQuoteForm(id) {
         if (!line.priceOverridden) line.unitPrice = computeMarkupPrice(line, currentCurrency());
         drawLines(); refreshTotals(); markDirty();
       });
-      tr.querySelector('.ln-supplier').addEventListener('change', (e) => { line.supplierId = e.target.value; markDirty(); });
+      tr.querySelector('.ln-supplier').addEventListener('change', (e) => {
+        line.supplierId = e.target.value;
+        const added = applyPlatformFee(line);
+        if (!line.priceOverridden && !line.lotRole) line.unitPrice = lineCalcPrice(line, currentCurrency());
+        if (added) toast(`Alibaba supplier: a ${line.platformFeeRate}% payment processing fee was added to this line's cost (before markup). Adjust it in the row below the line.`);
+        drawLines(); refreshTotals(); markDirty();
+      });
       tr.querySelector('.ln-catalog-btn').addEventListener('click', () => {
         openItemPicker(
           products.filter(p => !p.archived),
@@ -915,6 +1001,7 @@ async function renderQuoteForm(id) {
             line.brand = p.brand || ''; line.modelNo = p.modelNo || ''; line.description = p.description || '';
             line.unitCost = p.standardCost || 0; line.uom = p.uom || 'pc';
             line.supplierId = p.defaultSupplierId || '';
+            const feeAdded = applyPlatformFee(line);
             line.costCurrency = p.currency || currentCurrency();
             line.costExchangeRate = referenceRate(line.costCurrency, currentCurrency(), settings);
             // BUG FIX: both of these fields already exist on a quotation line, and the product
@@ -948,6 +1035,7 @@ async function renderQuoteForm(id) {
             if (headerVat !== 'Standard12') line.vatRate = 0;
             else line.vatRate = 12;
             drawLines(); refreshTotals(); markDirty();
+            if (feeAdded) toast(`Alibaba supplier: a ${line.platformFeeRate}% payment processing fee was added to this line's cost (before markup). Adjust it in the row below the line.`);
           }
         );
       });
@@ -996,6 +1084,7 @@ async function renderQuoteForm(id) {
         <div class="line"><span>Other Charges</span><span>${formatMoney(t.other, cur)}</span></div>
         <div class="line grand"><span>Grand Total</span><span>${formatMoney(t.grandTotal, cur)}</span></div>
         ${t.importEstimate ? `<div class="line internal-only"><span>Total Cost includes estimated import charges of</span><span>${formatMoney(t.importEstimate, cur)}</span></div>` : ''}
+        ${t.platformFees ? `<div class="line internal-only"><span>Total Cost includes Alibaba payment processing fees of</span><span>${formatMoney(t.platformFees, cur)}</span></div>` : ''}
         <div class="line internal-only"><span>Est. Gross Profit (internal)</span><span>${formatMoney(t.grossProfit, cur)} (${t.grossMarginPercent}%)</span></div>
       `;
       return;
@@ -1334,7 +1423,7 @@ async function renderQuoteDetail(id) {
       <div class="line"><span>Freight</span><span>${formatMoney(t.freight, q.currency)}</span></div>
       <div class="line"><span>Other</span><span>${formatMoney(t.other, q.currency)}</span></div>
       <div class="line grand"><span>${label ? escapeHtml(label) + ' Total' : 'Grand Total'}</span><span>${formatMoney(t.grandTotal, q.currency)}</span></div>
-      <div class="line internal-only"><span>Total Cost (internal)${q.includeImportEstimate === true && t.importEstimate ? ' — includes estimated import charges of ' + formatMoney(t.importEstimate, q.currency) : ''}</span><span>${formatMoney(t.costTotal, q.currency)}</span></div>
+      <div class="line internal-only"><span>Total Cost (internal)${q.includeImportEstimate === true && t.importEstimate ? ' — includes estimated import charges of ' + formatMoney(t.importEstimate, q.currency) : ''}${t.platformFees ? ' — includes Alibaba payment processing fees of ' + formatMoney(t.platformFees, q.currency) : ''}</span><span>${formatMoney(t.costTotal, q.currency)}</span></div>
       <div class="line internal-only"><span>Est. Gross Profit (internal)</span><span>${formatMoney(t.grossProfit, q.currency)} (${t.grossMarginPercent}%)</span></div>
     </div>`;
 
@@ -1591,5 +1680,5 @@ function renderExtendValidityForm(q, id) {
   };
 }
 
-window.QuoteCalc = { allocateFreight, productFreightPerUnit, computeLine, computeQuotationTotals, lineFreightPerUnit, lineLandedUnitCost, lineCalcPrice, convertLegacyFreight };
+window.QuoteCalc = { allocateFreight, productFreightPerUnit, computeLine, computeQuotationTotals, lineFeePerUnit, lineFreightPerUnit, lineLandedUnitCost, lineCalcPrice, convertLegacyFreight };
 window.QUOTE_STATUSES = QUOTE_STATUSES;
