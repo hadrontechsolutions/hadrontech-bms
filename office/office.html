@@ -218,7 +218,7 @@ button{font:inherit;cursor:pointer}
 @keyframes hop{50%{transform:translate(-50%,calc(-100% - 6px))}}
 @media (prefers-reduced-motion: reduce){.donemark{animation:none}}
 .prodstatus{margin:8px 2px 0;font-size:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.prodstatus .ex{display:inline-block;background:#ffcd75;color:#1a1c2c;border:2px solid #1a1c2c;border-radius:3px;padding:0 5px;font-family:var(--display)}
+.prodstatus .ex{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;box-sizing:border-box;background:#f5a623;color:#1a1c2c;border:2px solid #fff;border-radius:50%;padding:0;font-family:var(--body);font-weight:800;font-size:13px;line-height:1;vertical-align:middle;box-shadow:0 0 0 1px #d8dce6}
 .pdb tr.hl td{background:color-mix(in srgb, #ffcd75 22%, transparent)}
 .pdb tr.hl.dup td{background:color-mix(in srgb, #b13e53 14%, transparent)}
 .pdb .pnote{display:block;font-weight:700;font-size:12px;color:var(--muted)}.pdb tr.dup .pnote{color:var(--urgent)}
@@ -228,7 +228,7 @@ button{font:inherit;cursor:pointer}
 .donemark.bell{background:#fff6e5;font-size:clamp(9px,1.3cqw,15px);padding:0 .3cqw;animation:bellring 2.4s ease-in-out infinite}@keyframes bellring{0%,70%,100%{rotate:0deg}75%{rotate:-14deg}85%{rotate:12deg}}@media (prefers-reduced-motion: reduce){.donemark.bell{animation:none}}
 .fd.also{margin-top:4px;font-size:13px;color:var(--muted)}
 .remlist li.due{border-left:4px solid var(--sec)}.remlist .when{font-weight:700;color:var(--sec)}.remlist .links{margin:6px 0 0;padding-left:16px;font-size:13px}.remadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.remadd input[type=text]{flex:1 1 260px}
-.ex{display:inline-block;background:#ffcd75;color:#1a1c2c;border:2px solid #1a1c2c;border-radius:3px;padding:0 5px;font-family:var(--display);line-height:1.2}
+.ex{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;box-sizing:border-box;background:#f5a623;color:#1a1c2c;border:2px solid #fff;border-radius:50%;padding:0;font-family:var(--body);font-weight:800;font-size:13px;line-height:1;vertical-align:middle;box-shadow:0 0 0 1px #d8dce6}
 .inbox{display:grid;gap:10px;margin-top:10px}
 .inbox .whead{display:flex;gap:10px;align-items:center}
 .inbox .whead b{display:block;font-size:16px}.inbox .whead small{color:var(--muted);font-size:13px}
@@ -361,7 +361,7 @@ body[data-look="light"] #mainStage .light{display:block}
 
   <div class="mainarea">
     <div id="mainStage"></div>
-    <div class="mainbar" id="mainBar"><p class="hint">Click the <b>Manager</b> in his office to give him a task. He shows a yellow <b class="ex">!</b> when something is ready for you. Click the <b>Secretary</b> for your reminders and <b>Legal</b> for what needs action, or any other worker to see their character sheet.</p></div>
+    <div class="mainbar" id="mainBar"><p class="hint">Click the <b>Manager</b> to give a task. A yellow <b class="ex">!</b> on him means something is ready for you. Click the <b>Secretary</b> for your reminders, <b>Legal</b> for what needs action, or any other bot to see what it does.</p></div>
   </div>
   <dialog id="dlg" aria-labelledby="dlgTitle" data-look="cream">
     <div class="dlghead"><button type="button" class="btn" id="dlgBack">← Menu</button><h2 id="dlgTitle">Manager</h2><button type="button" class="btn" id="dlgClose" aria-label="Close">✕</button></div>
@@ -4319,7 +4319,7 @@ document.getElementById('mainStage').appendChild(document.querySelector('.scroll
   const host = document.getElementById('mainStage');
   const box = document.createElement('div'); box.className = 'light'; box.id = 'lightStage';
   box.innerHTML = '<svg class="lg-lines" id="lgLines" aria-hidden="true"></svg><div class="lg-top" id="lgTop"></div><div class="lg-row" id="lgRow"></div>' +
-    '<div class="lg-ready" id="lgReady"></div><p class="lg-note">The team and the live BMS data. Click the Manager for what is ready for you, the Secretary for reminders, Legal for what needs action, or anyone else for their character sheet. Hover over a name to see the job.</p>';
+    '<div class="lg-ready" id="lgReady"></div>';
   host.appendChild(box);
   const els = {};
   const LG_NAME = {mgr:'Manager', sales:'Sales', purch:'Purchasing', bill:'Billing', books:'Bookkeeping', analyst:'Analyst', recs:'Records', sec:'Secretary', legal:'Legal'};

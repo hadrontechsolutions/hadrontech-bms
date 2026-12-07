@@ -56,12 +56,17 @@ async function renderCPOForm(id, query) {
   const isEdit = !!id;
   const record = isEdit ? await DB.dbGet('customerPOs', Number(id)) : null;
   if (isEdit && !record) { Router.setBreadcrumb([{ label: 'Customer Purchase Orders', hash: '/customer-pos' }, { label: 'Not found' }]); document.getElementById('content').innerHTML = `<div class="empty-state"><h3>Customer PO not found</h3><p><a href="#/customer-pos">Back to Customer POs</a></p></div>`; return; }
-  const [customers, quotations, settings, existingSalesOrders, products] = await Promise.all([
+  const [customers, quotations, settings, existingSalesOrders, products, allSalesOrders] = await Promise.all([
     DB.dbGetAll('customers'), DB.dbGetAll('quotations'), DB.getSettings(),
     isEdit ? DB.dbQueryIndex('salesOrders', 'customerPOId', Number(id)) : [],
-    DB.dbGetAll('products')
+    DB.dbGetAll('products'), DB.dbGetAll('salesOrders')
   ]);
-  const latestQuotes = quotations.filter(q => q.isLatest);
+  // Only Won quotations that have not been turned into a Sales Order yet can be picked. (When editing a PO, its own quotation stays listed.)
+  const convertedQuoteIds = new Set(allSalesOrders.map(so => so.quotationId).filter(Boolean));
+  const keepId = record ? record.quotationId : null;
+  const latestQuotes = quotations.filter(q => q.isLatest && ((q.status === 'Won' && !convertedQuoteIds.has(q.id)) || q.id === keepId));
+  const quoteSubject = q => String((q && q.rfqRef) || '').trim();
+  const shortText = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
   const prefillQuoteId = query && query.quotationId ? Number(query.quotationId) : (record ? record.quotationId : null);
   const prefillQuote = prefillQuoteId ? quotations.find(q => q.id === prefillQuoteId) : null;
 
@@ -116,8 +121,9 @@ async function renderCPOForm(id, query) {
         <div class="field"><label>Related Quotation</label>
           <select id="f_quotationId">
             <option value="">— None / not from a quotation —</option>
-            ${latestQuotes.map(q => `<option value="${q.id}" ${q.id === (record?.quotationId || prefillQuoteId) ? 'selected' : ''}>${escapeHtml(q.quotationNo)} — ${escapeHtml(q.customerSnapshot?.companyName || '')}</option>`).join('')}
+            ${latestQuotes.map(q => `<option value="${q.id}" title="${escapeHtml(q.quotationNo + (quoteSubject(q) ? ' — ' + quoteSubject(q) : ''))}" ${q.id === (record?.quotationId || prefillQuoteId) ? 'selected' : ''}>${escapeHtml(q.quotationNo)}${quoteSubject(q) ? ' — ' + escapeHtml(shortText(quoteSubject(q), 48)) : ''}</option>`).join('')}
           </select>
+          <div id="quoteInfoLine" class="muted-text" style="font-size:12px; margin-top:4px;"></div>
         </div>
         <div class="field"><label>Customer *</label>
           <select id="f_customerId" required>
@@ -292,7 +298,15 @@ async function renderCPOForm(id, query) {
   // arrived via the "Record Customer PO for this Quotation" link. If someone instead opened
   // a blank form and picked a multi-option quotation from this dropdown directly, the
   // selector never showed up at all — silently skipping the option choice entirely.
+  const showQuoteInfo = () => {
+    const el = document.getElementById('quoteInfoLine'); if (!el) return;
+    const sel = document.getElementById('f_quotationId').value;
+    const q = sel ? quotations.find(x => x.id === Number(sel)) : null;
+    el.textContent = q ? [q.customerSnapshot?.companyName, quoteSubject(q)].filter(Boolean).join(' · ') : '';
+  };
+  showQuoteInfo();
   document.getElementById('f_quotationId').addEventListener('change', (e) => {
+    showQuoteInfo();
     const newQId = e.target.value ? Number(e.target.value) : null;
     currentOptionQuotation = newQId ? quotations.find(q => q.id === newQId) : null;
     document.getElementById('chosenOptionContainer').innerHTML = chosenOptionBlockHTML(currentOptionQuotation, null, []);

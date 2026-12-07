@@ -100,10 +100,7 @@ async function main() {
   await win.Router.resolveRoute();
   await wait(10);
   const qSel2 = doc.getElementById('f_quotationId');
-  qSel2.value = String(q.id);
-  qSel2.dispatchEvent(new win.Event('change'));
-  await wait(10);
-  console.log('STEP 9: Selector appears when a multi-option quotation is chosen:', !!doc.getElementById('f_chosenOption'));
+  console.log('STEP 9: A Won quotation that already became a Sales Order is no longer offered in the dropdown:', ![...qSel2.options].some(o => o.value === String(q.id)));
   qSel2.value = '';
   qSel2.dispatchEvent(new win.Event('change'));
   await wait(10);

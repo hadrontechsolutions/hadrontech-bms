@@ -1512,7 +1512,7 @@ async function renderQuoteDetail(id) {
     ${validityHistoryHTML}
     ${relatedTable('Linked Customer POs', customerPOs, ['poNo', 'poDate', 'status', 'poAmount'], '/customer-pos', q.currency)}
 
-    ${q.isLatest && q.status === 'Won' && customerPOs.length === 0 ? `<div class="card"><button class="btn-amber" id="btnRecordPO">Record Customer PO for this Quotation</button></div>` : ''}
+    ${q.isLatest && q.status === 'Won' && customerPOs.length === 0 ? `<div class="card"><button class="btn-amber" id="btnRecordPO">Convert to Sales Order</button> <span class="muted-text" style="margin-left:8px;">Opens the Customer PO form for this quotation. The Sales Order is created from the customer\u2019s PO.</span></div>` : ''}
 
     <div class="meta-strip">Created ${formatDate(q.createdAt)} by ${escapeHtml(q.createdBy || '—')} · Last modified ${formatDate(q.updatedAt)} by ${escapeHtml(q.modifiedBy || '—')}</div>
   `;
