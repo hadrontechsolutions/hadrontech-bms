@@ -79,11 +79,15 @@ async function pvRender(st, pct) {
   if (st.src.isDestroyed() || st.view.webContents.isDestroyed()) return null;
   pct = Math.max(30, Math.min(200, Math.round(pct)));
   const pdf = await st.src.printToPDF({ printBackground: true, preferCSSPageSize: true, pageSize: 'A4', margins: { marginType: 'default' }, scale: pct / 100 });
-  const file = path.join(app.getPath('temp'), `Hadrontech-BMS-print-${process.pid}-${++previewN}.pdf`);
+  // The file is named after the document (e.g. the quotation number), so "Download" in the viewer suggests that name.
+  const base = String(st.src.getTitle() || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Hadrontech document';
+  const dir = path.join(app.getPath('temp'), `Hadrontech-BMS-print-${process.pid}-${++previewN}`);
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, `${base}.pdf`);
   fs.writeFileSync(file, pdf);
   const old = st.file; st.file = file; st.pct = pct;
   st.view.webContents.loadFile(file);
-  if (old) setTimeout(() => { try { fs.unlinkSync(old); } catch (err) { /* ignore */ } }, 1500);
+  if (old) setTimeout(() => { try { fs.rmSync(path.dirname(old), { recursive: true, force: true }); } catch (err) { /* ignore */ } }, 1500);
   return { pct, pages: pageCount(pdf) };
 }
 async function pvPages(st, pct) {
@@ -104,7 +108,7 @@ ipcMain.handle('print:preview', async (e) => {
   const st = { src, view, file: null, pct: 100 };
   const pvId = pv.webContents.id;
   pvStates.set(pvId, st);
-  pv.on('closed', () => { pvStates.delete(pvId); try { if (st.file) fs.unlinkSync(st.file); } catch (err) { /* ignore */ } });
+  pv.on('closed', () => { pvStates.delete(pvId); try { if (st.file) fs.rmSync(path.dirname(st.file), { recursive: true, force: true }); } catch (err) { /* ignore */ } });
   pv.loadFile(path.join(__dirname, 'preview-bar.html'));
   const first = await pvRender(st, 100);
   return { ok: true, file: st.file, pages: first ? first.pages : 1 };

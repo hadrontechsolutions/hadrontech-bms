@@ -16,8 +16,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); 
   ok(!!pv, 'pressing Print opens a second window (the preview)');
   if (pv) {
     ok(await pv.locator('#fit').count() === 1 && await pv.locator('#pct').count() === 1, 'the preview has a Scale box and a "Fit to 1 page" button');
-    const tmp = os.tmpdir(); const pdfs = () => fs.readdirSync(tmp).filter(f => /^Hadrontech-BMS-print-.*\.pdf$/.test(f));
-    ok(pdfs().length >= 1 && fs.readFileSync(path.join(tmp, pdfs()[0])).slice(0, 4).toString() === '%PDF', 'a real PDF file was made');
+    const tmp = os.tmpdir(); const pdfs = () => fs.readdirSync(tmp).filter(f => /^Hadrontech-BMS-print-/.test(f)).flatMap(d => { try { return fs.readdirSync(path.join(tmp, d)).filter(f => /\.pdf$/.test(f)).map(f => path.join(d, f)); } catch (e) { return []; } });
+    ok(pdfs().length >= 1 && fs.readFileSync(path.join(tmp, pdfs()[0])).slice(0, 4).toString() === '%PDF', 'a real PDF file was made: ' + pdfs()[0]);
+    ok(!/Hadrontech-BMS-print-[^\\/]*[\\/]Hadrontech-BMS-print/.test(pdfs()[0]) && /\.pdf$/.test(pdfs()[0]) && path.basename(pdfs()[0]) !== 'Hadrontech document.pdf', 'the PDF is named after the document title, not a print-12345 name');
     await pv.fill('#pct', '60'); await pv.click('#apply'); await wait(2500);
     ok(/Scale 60%/.test(await pv.textContent('#msg')), 'typing a scale re-makes the preview: ' + await pv.textContent('#msg'));
     await pv.click('#fit'); await wait(6000);
