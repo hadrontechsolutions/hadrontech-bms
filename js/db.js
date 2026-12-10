@@ -229,6 +229,8 @@ const DEFAULT_SETTINGS = {
   companyName: 'Hadrontech Industrial Solutions',
   logoText: 'HADRONTECH',
   logoDataUrl: '', // base64 data URL of an uploaded logo image, if any
+  showSignatureOnPrints: true, // tick = the uploaded signature image appears on printed documents; the name line stays either way
+  showBankOnQuotation: false, // tick = the Bank Details block also prints on Quotations
   signatureDataUrl: '', // base64 data URL of an uploaded signature image (e.g. transparent PNG), if any
   address: 'General Trias, Cavite, Philippines',
   email: '',

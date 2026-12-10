@@ -40,7 +40,7 @@ function printShell(title, bodyHTML) {
     sits in the blank space above the printed name/line, which is the normal convention
     for a scanned or transparent-PNG signature. */
 function signatureBlockHTML(settings, label) {
-  const img = settings.signatureDataUrl ? `<img class="p-sign-img" src="${settings.signatureDataUrl}" alt="Authorized signature">` : '';
+  const img = (settings.signatureDataUrl && settings.showSignatureOnPrints !== false) ? `<img class="p-sign-img" src="${settings.signatureDataUrl}" alt="Authorized signature">` : '';
   return `<div>${img}<div class="box">${escapeHtml(settings.authorizedSignatory)}<br>${label}</div></div>`;
 }
 
@@ -52,8 +52,7 @@ function coBlock(settings) {
 
 /** Bank details block, shared across every document that's allowed to show it — keeping this
     in one place means the spacing/formatting can never drift or break independently per
-    document. Only used on Sales Order and Proforma Invoice — never Quotation (still just a
-    proposal at that stage) and never Supplier PO (that's an outbound document where WE are
+    document. Used on Sales Order and Proforma Invoice, and on Quotations only when the "Show bank details on Quotations" setting is ticked and never Supplier PO (that's an outbound document where WE are
     the one paying, not the customer, so our own bank details wouldn't belong there). */
 function bankDetailsHTML(settings) {
   const hasBankDetails = settings.bankName || settings.bankAccountNumber;
@@ -141,6 +140,7 @@ async function printQuotation(q, customer) {
     ${vatStatement(q.vatMode) ? `<div class="p-terms" style="font-weight:700;">${escapeHtml(vatStatement(q.vatMode))}</div>` : ''}
     ${q.customerNotes ? `<div class="p-terms"><b>Notes:</b>\n${escapeHtml(q.customerNotes)}</div>` : ''}
     <div class="p-terms">${escapeHtml(settings.footerTerms)}</div>
+    ${settings.showBankOnQuotation ? bankDetailsHTML(settings) : ''}
     <div class="p-sign">
       ${signatureBlockHTML(settings, 'Prepared by / Sales Representative')}
       <div class="box">Conforme / Customer Signature Over Printed Name</div>
@@ -360,7 +360,7 @@ async function printDeliveryReceipt(dr) {
     ${dr.remarks ? `<div class="p-terms"><b>Remarks:</b>\n${escapeHtml(dr.remarks)}</div>` : ''}
     <div class="p-terms" style="margin-top:18px;">Received the above items in good order and condition.</div>
     <div class="p-sign">
-      <div>${settings.signatureDataUrl ? `<img class="p-sign-img" src="${settings.signatureDataUrl}" alt="Signature">` : ''}<div class="box">Delivered by: ${escapeHtml(dr.deliveredBy || '')}<br>Signature over printed name</div></div>
+      <div>${(settings.signatureDataUrl && settings.showSignatureOnPrints !== false) ? `<img class="p-sign-img" src="${settings.signatureDataUrl}" alt="Signature">` : ''}<div class="box">Delivered by: ${escapeHtml(dr.deliveredBy || '')}<br>Signature over printed name</div></div>
       <div><div class="box">Received by (customer): ${dr.receivedBy ? `<b style="color:#1c2430;">${escapeHtml(dr.receivedBy)}</b><br>Signature over printed name` : 'Signature over printed name'}<br>Date received: ${dr.receivedDate ? `<b style="color:#1c2430;">${formatDate(dr.receivedDate)}</b>` : '____________________'}</div></div>
     </div>
     <div class="p-foot">${escapeHtml(settings.companyName)} · Delivery Receipt — proof of delivery only. The official invoice is issued separately.</div>

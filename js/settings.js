@@ -57,6 +57,8 @@ Router.route('/settings', async () => {
         <div class="field"><label>Business tax registration</label><select id="s_taxType">${Object.keys(BUSINESS_TAX_TYPES).map(k => `<option value="${k}" ${businessTaxType(settings) === k ? 'selected' : ''}>${BUSINESS_TAX_TYPES[k].label}</option>`).join('')}</select>
           <div class="muted-text" style="font-size:11px; margin-top:4px;">Decides how your TIN is labelled on printed documents (“NON-VAT Reg. TIN” or “VAT Reg. TIN”), the default VAT Mode of new quotations, and the wording on the Bookkeeper Pack. Ask your bookkeeper if unsure.</div></div>
         <div class="field"><label>Authorized Signatory</label><input id="s_authorizedSignatory" value="${escapeHtml(settings.authorizedSignatory)}"></div>
+        <div class="field field-wide"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input type="checkbox" id="s_showSignature" ${settings.showSignatureOnPrints !== false ? 'checked' : ''}> Show signature on printed documents</label>
+          <div class="muted-text" style="font-size:11px;">Untick to print without the signature image. The name and "Prepared by" line still print, with space to sign by hand.</div></div>
         <div class="field field-wide">
           <label>Signature Image (appears on printed Quotations, Sales Orders, and Supplier POs)</label>
           <div class="logo-upload-row">
@@ -76,8 +78,10 @@ Router.route('/settings', async () => {
       </div>
 
       <div class="settings-tab-panel" data-tab="bank">
-      <p class="muted-text">Shown on Sales Order / Order Confirmation and Proforma Invoice printouts. Never shown on Quotations (still just a proposal at that stage) or Supplier POs (that's a document where you're the one paying a supplier).</p>
+      <p class="muted-text">Shown on Sales Order / Order Confirmation and Proforma Invoice printouts. Shown on Quotations only when the checkmark below is ticked. Never shown on Supplier POs (that's a document where you're the one paying a supplier).</p>
       <div class="form-grid">
+        <div class="field field-wide"><label style="display:flex;align-items:center;gap:8px;font-weight:600;"><input type="checkbox" id="s_showBankOnQuotation" ${settings.showBankOnQuotation ? 'checked' : ''}> Show bank details on Quotations</label>
+          <div class="muted-text" style="font-size:11px;">${(settings.bankName || settings.bankAccountNumber) ? 'Prints the details below at the bottom of each Quotation.' : 'The bank details below are empty, so nothing will print until you fill them in.'}</div></div>
         <div class="field"><label>Bank Name</label><input id="s_bankName" value="${escapeHtml(settings.bankName || '')}"></div>
         <div class="field"><label>Account Name</label><input id="s_bankAccountName" value="${escapeHtml(settings.bankAccountName || '')}"></div>
         <div class="field"><label>Account Number</label><input id="s_bankAccountNumber" value="${escapeHtml(settings.bankAccountNumber || '')}"></div>
@@ -299,6 +303,8 @@ Router.route('/settings', async () => {
       bankSwiftCode: document.getElementById('s_bankSwiftCode').value,
       bankAddress: document.getElementById('s_bankAddress').value,
       signatureDataUrl: pendingSignatureDataUrl,
+      showSignatureOnPrints: document.getElementById('s_showSignature').checked,
+      showBankOnQuotation: document.getElementById('s_showBankOnQuotation').checked,
       userName: document.getElementById('s_userName').value,
       defaultCurrency: document.getElementById('s_defaultCurrency').value,
       defaultVatRate: Number(document.getElementById('s_defaultVatRate').value) || 12,

@@ -27,7 +27,7 @@ async function main() {
   console.log('STEP 4: Bank fields exist in the DOM even while hidden (still part of one form):', !!doc.getElementById('s_bankName'));
 
   console.log('STEP 5: The old "Show Bank Details On" checkboxes no longer exist:', !doc.getElementById('s_showBankQuotation') && !doc.getElementById('s_showBankSalesOrder') && !doc.getElementById('s_showBankProforma'));
-  console.log('STEP 6: A plain explanation of where bank details show now replaces them:', doc.getElementById('content').textContent.includes('Never shown on Quotations'));
+  console.log('STEP 6: A plain explanation of where bank details show:', doc.getElementById('content').textContent.includes('Shown on Quotations only when'));
 
   doc.querySelector('.settings-tab-btn[data-tab="currencies"]').click();
   await wait(10);
@@ -82,7 +82,7 @@ async function main() {
   win.open = () => ({ document: { write: (h) => { printedQ = h; }, close: () => {} } });
   const customerObj = await win.DB.dbGet('customers', custId);
   await win.Print.printQuotation(q, customerObj);
-  console.log('STEP 15: Quotation NEVER shows bank details, permanently, no way to enable it:', !printedQ.includes('Bank Details for Payment'));
+  console.log('STEP 15: Quotation shows no bank details unless the Settings checkmark is ticked:', !printedQ.includes('Bank Details for Payment'));
 
   q.status = 'Won'; await win.DB.dbPut('quotations', q);
   win.location.hash = '#/customer-pos/new?quotationId=' + q.id;
