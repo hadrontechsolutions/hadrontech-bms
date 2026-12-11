@@ -204,7 +204,7 @@ Entities.defineEntity({
           if (ccy.value !== sup.currency) { ccy.value = sup.currency; ccy.dispatchEvent(new Event('input', { bubbles: true })); ccy.dispatchEvent(new Event('change', { bubbles: true })); }
           note.textContent = `Currency set to ${sup.currency} — the currency ${sup.companyName} is paid in.`;
         } else {
-          note.textContent = `${sup.companyName} is paid in ${sup.currency}, which is not in Settings > Currencies & Exchange Rates yet. Add it there first.`;
+          note.textContent = `${sup.companyName} is paid in ${sup.currency}, which is not in Settings > Currencies & Rates yet. Add it there first.`;
         }
       });
     }

@@ -6,7 +6,7 @@
 function r2(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 
 /** The full list of currencies in use — PHP is always first/implicit at rate 1,
-    plus whatever currencies have been added in Settings → Currencies & Exchange Rates.
+    plus whatever currencies have been added in Settings → Currencies & Rates.
     This is the single source of truth used by Products, Customers, Suppliers, and
     Quotation line items, so adding a currency once in Settings makes it available everywhere. */
 function currencyList(settings) {

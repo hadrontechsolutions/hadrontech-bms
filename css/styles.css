@@ -235,8 +235,8 @@ th.internal-only-col{color:var(--amber) !important;}
 .report-link{padding:9px 12px; border-radius:var(--radius-sm); color:var(--ink); font-size:13px;}
 .report-link:hover{background:#eef1f6; text-decoration:none;}
 .report-link.active{background:var(--navy); color:#fff; font-weight:700;}
-.settings-tabs{display:flex; gap:4px; border-bottom:2px solid var(--line); margin-bottom:20px; flex-wrap:wrap;}
-.settings-tab-btn{padding:10px 16px; border:none; background:none; font-size:13.5px; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px;}
+.settings-tabs{display:flex; gap:2px; border-bottom:2px solid var(--line); margin-bottom:20px; flex-wrap:wrap;}
+.settings-tab-btn{padding:10px 11px; white-space:nowrap; border:none; background:none; font-size:13.5px; font-weight:600; color:var(--muted); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-2px;}
 .settings-tab-btn:hover{color:var(--ink);}
 .settings-tab-btn.active{color:var(--navy); border-bottom-color:var(--amber);}
 .settings-tab-panel{display:none;}
@@ -488,3 +488,10 @@ td.desc-col{max-width:320px; width:320px;}
 .profit-green{color:var(--ok); font-weight:700;}
 .card.cost-card{border:2px solid var(--danger);}
 .rate-from-settings{display:inline-block; background:#fff4e0; color:#8a5200; border:1px solid #f0cf94; border-radius:var(--radius-sm); font-size:11px; padding:1px 7px;}
+
+.hint{font-size:11px; color:var(--muted); margin-top:4px; line-height:1.35;}
+.form-grid{align-items:start;}
+.set-sub{margin:18px 0 8px; font-size:12px; font-weight:700; color:var(--navy); text-transform:uppercase; letter-spacing:.04em;}
+.warn-tag{color:#b45309; font-weight:700; text-transform:none; letter-spacing:0;}
+#currencyTable td{vertical-align:middle;}
+#currencyTable .row-del{margin-left:10px;}

@@ -104,7 +104,7 @@ function fieldInputHTML(f, value) {
         `<option value="">—</option>` +
         (f._resolvedOptions || []).map(o => `<option value="${o.value}" ${String(o.value) === String(v) ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('') +
         `</select>`;
-    case 'currency-select': // options resolved from Settings → Currencies & Exchange Rates
+    case 'currency-select': // options resolved from Settings → Currencies & Rates
       return `<select id="${id}" name="${f.name}" ${req}>` +
         (f.blankOption ? `<option value="" ${v ? '' : 'selected'}>— Choose currency —</option>` : '') +
         (f._resolvedOptions || [{ value: 'PHP', label: 'PHP' }]).map(o => `<option value="${o.value}" ${o.value === v ? 'selected' : ''}>${escapeHtml(o.label)}</option>`).join('') +

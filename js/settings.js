@@ -26,15 +26,15 @@ Router.route('/settings', async () => {
         <button type="button" class="settings-tab-btn active" data-tab="profile">Company Profile</button>
         <button type="button" class="settings-tab-btn" data-tab="bank">Bank Details</button>
         <button type="button" class="settings-tab-btn" data-tab="defaults">Defaults &amp; Terms</button>
-        <button type="button" class="settings-tab-btn" data-tab="currencies">Currencies &amp; Exchange Rates</button>
+        <button type="button" class="settings-tab-btn" data-tab="currencies">Currencies &amp; Rates</button>
         <button type="button" class="settings-tab-btn" data-tab="imports">Import Charges</button>
-        <button type="button" class="settings-tab-btn" data-tab="numbering">Document Numbering</button>
+        <button type="button" class="settings-tab-btn" data-tab="numbering">Numbering</button>
       </div>
 
       <div class="settings-tab-panel active" data-tab="profile">
       <div class="form-grid">
         <div class="field"><label>Company Name</label><input id="s_companyName" value="${escapeHtml(settings.companyName)}"></div>
-        <div class="field"><label>Logo Text (shown if no logo image is uploaded)</label><input id="s_logoText" value="${escapeHtml(settings.logoText)}"></div>
+        <div class="field"><label>Logo Text</label><input id="s_logoText" value="${escapeHtml(settings.logoText)}"><div class="hint">Shown when there is no logo image.</div></div>
         <div class="field field-wide">
           <label>Company Logo</label>
           <div class="logo-upload-row">
@@ -45,7 +45,7 @@ Router.route('/settings', async () => {
               <input type="file" id="s_logoFile" accept="image/png,image/jpeg,image/svg+xml,image/webp" style="display:none;">
               <button type="button" class="btn-line btn-sm" id="btnChooseLogo">Choose Image...</button>
               <button type="button" class="btn-danger btn-sm" id="btnRemoveLogo" ${settings.logoDataUrl ? '' : 'style="display:none;"'}>Remove Logo</button>
-              <div class="muted-text" style="margin-top:6px;">PNG, JPG, SVG or WEBP. Stored locally with your other data — recommended under 500 KB so backup files stay small. Appears on printed Quotations, Sales Orders, and Supplier POs — the sidebar itself uses text-only branding by design.</div>
+              <div class="hint">PNG, JPG, SVG or WEBP, ideally under 500 KB. Printed on Quotations, Sales Orders and Supplier POs.</div>
             </div>
           </div>
         </div>
@@ -55,12 +55,12 @@ Router.route('/settings', async () => {
         <div class="field"><label>Website</label><input id="s_website" value="${escapeHtml(settings.website)}"></div>
         <div class="field"><label>Tax Identification Number</label><input id="s_tin" value="${escapeHtml(settings.tin)}"></div>
         <div class="field"><label>Business tax registration</label><select id="s_taxType">${Object.keys(BUSINESS_TAX_TYPES).map(k => `<option value="${k}" ${businessTaxType(settings) === k ? 'selected' : ''}>${BUSINESS_TAX_TYPES[k].label}</option>`).join('')}</select>
-          <div class="muted-text" style="font-size:11px; margin-top:4px;">Decides how your TIN is labelled on printed documents (“NON-VAT Reg. TIN” or “VAT Reg. TIN”), the default VAT Mode of new quotations, and the wording on the Bookkeeper Pack. Ask your bookkeeper if unsure.</div></div>
+          <div class="hint">Sets the TIN label on printed documents and the default VAT mode of new quotations.</div></div>
         <div class="field"><label>Authorized Signatory</label><input id="s_authorizedSignatory" value="${escapeHtml(settings.authorizedSignatory)}"></div>
         <div class="field field-wide"><label class="check-row"><input type="checkbox" id="s_showSignature" ${settings.showSignatureOnPrints !== false ? 'checked' : ''}> Show signature on printed documents</label>
-          <div class="muted-text check-note">Untick to print without the signature image. The name and "Prepared by" line still print, with space to sign by hand.</div></div>
+          <div class="hint check-note">Untick to print without the signature image. The name and "Prepared by" line still print.</div></div>
         <div class="field field-wide">
-          <label>Signature Image (appears on printed Quotations, Sales Orders, and Supplier POs)</label>
+          <label>Signature Image</label>
           <div class="logo-upload-row">
             <div class="logo-preview" id="signaturePreview">
               ${settings.signatureDataUrl ? `<img src="${settings.signatureDataUrl}" alt="Authorized signature">` : `<span class="logo-preview-empty">No signature uploaded</span>`}
@@ -69,7 +69,7 @@ Router.route('/settings', async () => {
               <input type="file" id="s_signatureFile" accept="image/png,image/jpeg,image/webp" style="display:none;">
               <button type="button" class="btn-line btn-sm" id="btnChooseSignature">Choose Image...</button>
               <button type="button" class="btn-danger btn-sm" id="btnRemoveSignature" ${settings.signatureDataUrl ? '' : 'style="display:none;"'}>Remove Signature</button>
-              <div class="muted-text" style="margin-top:6px;">A transparent PNG works best. This becomes the default signature on all printed documents — it appears above the "${escapeHtml(settings.authorizedSignatory) || 'Authorized Signatory'}" line automatically, so you don't need to sign printouts by hand.</div>
+              <div class="hint">A transparent PNG works best. It prints above the "${escapeHtml(settings.authorizedSignatory) || 'Authorized Signatory'}" line.</div>
             </div>
           </div>
         </div>
@@ -78,10 +78,10 @@ Router.route('/settings', async () => {
       </div>
 
       <div class="settings-tab-panel" data-tab="bank">
-      <p class="muted-text">Shown on Sales Order / Order Confirmation and Proforma Invoice printouts. Shown on Quotations only when the checkmark below is ticked. Never shown on Supplier POs (that's a document where you're the one paying a supplier).</p>
+      <p class="muted-text">Printed on Sales Orders and Proforma Invoices. Printed on Quotations only when ticked below. Never printed on Supplier POs.</p>
       <div class="form-grid">
         <div class="field field-wide"><label class="check-row"><input type="checkbox" id="s_showBankOnQuotation" ${settings.showBankOnQuotation ? 'checked' : ''}> Show bank details on Quotations</label>
-          <div class="muted-text check-note">${(settings.bankName || settings.bankAccountNumber) ? 'Prints the details below at the bottom of each Quotation.' : 'The bank details below are empty, so nothing will print until you fill them in.'}</div></div>
+          <div class="hint check-note">${(settings.bankName || settings.bankAccountNumber) ? 'Prints the details below at the bottom of each Quotation.' : 'The bank details below are empty, so nothing will print until you fill them in.'}</div></div>
         <div class="field"><label>Bank Name</label><input id="s_bankName" value="${escapeHtml(settings.bankName || '')}"></div>
         <div class="field"><label>Account Name</label><input id="s_bankAccountName" value="${escapeHtml(settings.bankAccountName || '')}"></div>
         <div class="field"><label>Account Number</label><input id="s_bankAccountNumber" value="${escapeHtml(settings.bankAccountNumber || '')}"></div>
@@ -103,18 +103,15 @@ Router.route('/settings', async () => {
       </div>
 
       <div class="settings-tab-panel" data-tab="currencies">
-      <p class="muted-text">Add any currency your suppliers quote in (SGD, HKD, QAR, AED — any 3-letter code) with its
-        exchange rate to PHP. These become available everywhere a currency is picked — Products, Customers,
-        Suppliers, and per-line item cost currency on Quotations. PHP itself is always available at a fixed rate of 1.</p>
+      <p class="muted-text">Add each currency your suppliers quote in (3-letter code) and its rate to PHP. PHP is always 1.</p>
       <table class="data-table compact" id="currencyTable">
-        <thead><tr><th>Currency</th><th>Exchange Rate to PHP</th><th></th></tr></thead>
+        <thead><tr><th style="width:140px;">Currency</th><th>Rate to PHP</th></tr></thead>
         <tbody>
-          <tr><td><b>PHP</b></td><td>1 (fixed)</td><td></td></tr>
+          <tr><td><b>PHP</b></td><td>1 (fixed)</td></tr>
           ${Object.entries(settings.referenceRates || {}).map(([code, rate]) => `
             <tr data-ccy-row="${escapeHtml(code)}">
-              <td><input class="ccy-code" value="${escapeHtml(code)}" maxlength="6" style="width:80px; text-transform:uppercase;"></td>
-              <td><input class="ccy-rate" type="number" min="0" step="0.0001" value="${rate}" style="width:120px;"></td>
-              <td><span class="row-del" data-delcurrency="${escapeHtml(code)}">✕</span></td>
+              <td><input class="ccy-code" value="${escapeHtml(code)}" maxlength="6" style="width:90px; text-transform:uppercase;"></td>
+              <td><input class="ccy-rate" type="number" min="0" step="0.0001" value="${rate}" style="width:130px;"><span class="row-del" data-delcurrency="${escapeHtml(code)}" title="Remove">✕</span></td>
             </tr>`).join('')}
         </tbody>
       </table>
@@ -126,19 +123,24 @@ Router.route('/settings', async () => {
       </div>
 
       <div class="settings-tab-panel" data-tab="imports">
-      <p class="muted-text">Used by the <b>estimated import charges</b> on Quotations (internal only — never shown to the customer). It counts only the
-        <b>item cost</b> of lines whose cost currency is <b>not PHP</b>, at the exchange rate on the line, and adds the extra charges that arrive after we buy
-        from abroad. Based on the UPS bill for HT-SO-2026-0005 (₱482.95 on about ₱8,700 of goods). Change any amount if customs or the courier change their fees.</p>
+      <p class="muted-text">Estimated import charges on Quotations. Internal only, never shown to the customer. Counted only on lines whose cost currency is not PHP. Based on the UPS bill for HT-SO-2026-0005 (₱482.95 on about ₱8,700 of goods).</p>
+      <h4 class="set-sub">Small shipments (goods within the limit)</h4>
       <div class="form-grid">
-        <div class="field"><label>Goods limit with no duty / import VAT (₱)</label><input type="number" min="0" step="1" id="s_ic_deMinimis" value="${ic.deMinimis}"></div>
-        <div class="field"><label>Processing charge on goods within the limit (% of goods)</label><input type="number" min="0" step="0.01" id="s_ic_smallPct" value="${ic.smallPct}"></div>
-        <div class="field"><label>Smallest processing charge (₱)</label><input type="number" min="0" step="0.01" id="s_ic_smallMin" value="${ic.smallMin}"></div>
-        <div class="field"><label>Government fees per shipment (₱) — stamps &amp; legal research fund</label><input type="number" min="0" step="0.01" id="s_ic_govFees" value="${ic.govFees}"></div>
-        <div class="field"><label>Courier brokerage per shipment (₱)</label><input type="number" min="0" step="0.01" id="s_ic_brokerage" value="${ic.brokerage}"></div>
-        <div class="field"><label>VAT on the brokerage (%)</label><input type="number" min="0" step="0.01" id="s_ic_brokerageVatPct" value="${ic.brokerageVatPct}"></div>
-        <div class="field"><label>Default estimated customs duty (%) — <span style="color:#b45309;">Unverified estimate</span></label><input type="number" min="0" step="0.01" id="s_ic_dutyPct" value="${ic.dutyPct}"><div class="muted-text small">A budgeting figure only — not the official rate. The real rate depends on the HS code and country of origin. Applies to all goods above the limit, on goods + freight. Update it here when your broker confirms a rate.</div>
-          <label style="display:flex; gap:6px; align-items:center; margin-top:4px;"><input type="checkbox" id="s_ic_dutyVerified" ${ic.dutyVerified ? 'checked' : ''}> This default rate has been confirmed (removes the warning)</label></div>
-        <div class="field"><label>Import VAT above the limit (%)</label><input type="number" min="0" step="0.01" id="s_ic_importVatPct" value="${ic.importVatPct}"></div>
+        <div class="field"><label>Duty-free limit (₱)</label><input type="number" min="0" step="1" id="s_ic_deMinimis" value="${ic.deMinimis}"><div class="hint">Goods up to this value have no duty or import VAT.</div></div>
+        <div class="field"><label>Processing charge (%)</label><input type="number" min="0" step="0.01" id="s_ic_smallPct" value="${ic.smallPct}"><div class="hint">Percent of goods within the limit.</div></div>
+        <div class="field"><label>Minimum processing charge (₱)</label><input type="number" min="0" step="0.01" id="s_ic_smallMin" value="${ic.smallMin}"></div>
+      </div>
+      <h4 class="set-sub">Fees per shipment</h4>
+      <div class="form-grid">
+        <div class="field"><label>Government fees (₱)</label><input type="number" min="0" step="0.01" id="s_ic_govFees" value="${ic.govFees}"><div class="hint">Stamps and legal research fund.</div></div>
+        <div class="field"><label>Courier brokerage (₱)</label><input type="number" min="0" step="0.01" id="s_ic_brokerage" value="${ic.brokerage}"></div>
+        <div class="field"><label>VAT on brokerage (%)</label><input type="number" min="0" step="0.01" id="s_ic_brokerageVatPct" value="${ic.brokerageVatPct}"></div>
+      </div>
+      <h4 class="set-sub">Above the limit</h4>
+      <div class="form-grid">
+        <div class="field"><label>Customs duty (%) <span class="warn-tag">Unverified estimate</span></label><input type="number" min="0" step="0.01" id="s_ic_dutyPct" value="${ic.dutyPct}"><div class="hint">A budgeting figure, not the official rate (it depends on the HS code and country). Applies to goods + freight above the limit.</div>
+          <label class="check-row"><input type="checkbox" id="s_ic_dutyVerified" ${ic.dutyVerified ? 'checked' : ''}> Rate confirmed by my broker</label></div>
+        <div class="field"><label>Import VAT (%)</label><input type="number" min="0" step="0.01" id="s_ic_importVatPct" value="${ic.importVatPct}"></div>
       </div>
       </div>
 
@@ -184,9 +186,8 @@ Router.route('/settings', async () => {
   const currencyBody = document.querySelector('#currencyTable tbody');
   function currencyRowHTML(code, rate) {
     return `<tr data-ccy-row="${escapeHtml(code)}">
-      <td><input class="ccy-code" value="${escapeHtml(code)}" maxlength="6" style="width:80px; text-transform:uppercase;"></td>
-      <td><input class="ccy-rate" type="number" min="0" step="0.0001" value="${rate}" style="width:120px;"></td>
-      <td><span class="row-del" data-delcurrency="1">✕</span></td>
+      <td><input class="ccy-code" value="${escapeHtml(code)}" maxlength="6" style="width:90px; text-transform:uppercase;"></td>
+      <td><input class="ccy-rate" type="number" min="0" step="0.0001" value="${rate}" style="width:130px;"><span class="row-del" data-delcurrency="1" title="Remove">✕</span></td>
     </tr>`;
   }
   currencyBody.addEventListener('click', (e) => {

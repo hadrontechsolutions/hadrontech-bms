@@ -27,7 +27,7 @@ async function main() {
   console.log('STEP 4: Bank fields exist in the DOM even while hidden (still part of one form):', !!doc.getElementById('s_bankName'));
 
   console.log('STEP 5: The old "Show Bank Details On" checkboxes no longer exist:', !doc.getElementById('s_showBankQuotation') && !doc.getElementById('s_showBankSalesOrder') && !doc.getElementById('s_showBankProforma'));
-  console.log('STEP 6: A plain explanation of where bank details show:', doc.getElementById('content').textContent.includes('Shown on Quotations only when'));
+  console.log('STEP 6: A plain explanation of where bank details show:', doc.getElementById('content').textContent.includes('Quotations only when ticked'));
 
   doc.querySelector('.settings-tab-btn[data-tab="currencies"]').click();
   await wait(10);
