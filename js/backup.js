@@ -22,7 +22,7 @@ async function renderBackupPage() {
 
     <div class="card ${BackupReminder.isBackupOverdue(settings) ? 'warning-card' : 'ok-card'}">
       <div><b>Last backup:</b> ${escapeHtml(lastBackupText)}</div>
-      <div style="margin-top:4px;">This application stores all data locally in this browser only — there is no cloud copy.
+      <div style="margin-top:4px;">This application stores all data locally on this computer only — there is no cloud copy.
       Please export a backup regularly and store the file somewhere safe (e.g. Google Drive, a USB drive, or email it to yourself).</div>
       <div class="field" style="margin-top:10px; max-width:220px;"><label>Remind me if no backup in (days)</label>
         <input type="number" min="1" id="reminderDays" value="${settings.backupReminderDays || 7}">
@@ -320,7 +320,7 @@ async function exportFullBackup() {
     }
   }
   let refTotal = Number(settings.lastBackupTotal) || 0;
-  let refWhere = 'Your last backup from this browser';
+  let refWhere = 'Your last backup from this computer';
   let existingText = null, existingModified = 0;
   if (rememberedFolder) {
     try {

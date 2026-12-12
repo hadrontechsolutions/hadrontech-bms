@@ -715,7 +715,7 @@ function runChecks(){
   find('books', 'fyi', 'Quarterly percentage tax: prepare the sales figures for this quarter', 'The 3% percentage tax is filed every quarter. Confirm the exact filing date with the bookkeeper.', {who:'gian'});
 
   // Records & Backup
-  find('recs', BACKUP.last <= -2 ? 'urgent' : 'week', 'Last BMS backup was ' + (-BACKUP.last) + ' days ago (' + fmt(day(BACKUP.last)) + ')', 'Any work since then would be lost if the browser data is cleared. Run a backup today.', {who:'gian', amt:STATS.pendingAmt, overdue:-BACKUP.last - 1});
+  find('recs', BACKUP.last <= -2 ? 'urgent' : 'week', 'Last BMS backup was ' + (-BACKUP.last) + ' days ago (' + fmt(day(BACKUP.last)) + ')', 'Any work since then would be lost if this computer's data is lost. Run a backup today.', {who:'gian', amt:STATS.pendingAmt, overdue:-BACKUP.last - 1});
   find('recs', 'week', 'Backup-emergency copy is ' + (-BACKUP.emergency) + ' days old', 'Last copied ' + fmt(day(BACKUP.emergency)) + '. Copy the latest backup into the Backup-emergency folder.', {who:'gian'});
   const cm = RECORDS.currencyMismatch;
   find('recs', 'week', 'Currency mismatch: ' + cm.product, 'Product currency is ' + cm.productCur + ' but its supplier ' + cm.supplier + ' is set to ' + cm.supplierCur + '. Rule: a product’s currency must match its supplier.', {who:'gian'});
@@ -3009,7 +3009,7 @@ function runBrain(){
 
   /* Records & Backup */
   const bk = ruleP('backup'), bAge = BIZ.backupDate ? ago(BIZ.backupDate) : 9999;
-  brainFind('backup', 'recs', bAge > bk.days ? 'urgent' : 'fyi', (BIZ.backupDate ? 'Last BMS backup: ' + fD(BIZ.backupDate) + ' (' + (bAge === 0 ? 'today' : bAge + ' day' + (bAge === 1 ? '' : 's') + ' ago') + ')' : 'No BMS backup saved yet'), bAge > bk.days ? 'Any work since then would be lost if the browser data is cleared. Run a backup today.' : 'Up to date. Rule: at least every ' + bk.days + ' day(s).', {key:'backup:' + BIZ.backupDate + ':' + isoT()});
+  brainFind('backup', 'recs', bAge > bk.days ? 'urgent' : 'fyi', (BIZ.backupDate ? 'Last BMS backup: ' + fD(BIZ.backupDate) + ' (' + (bAge === 0 ? 'today' : bAge + ' day' + (bAge === 1 ? '' : 's') + ' ago') + ')' : 'No BMS backup saved yet'), bAge > bk.days ? 'Any work since then would be lost if this computer's data is lost. Run a backup today.' : 'Up to date. Rule: at least every ' + bk.days + ' day(s).', {key:'backup:' + BIZ.backupDate + ':' + isoT()});
   const noRef = Qs.filter(q => !q.ref);
   if (noRef.length) brainFind('records', 'recs', 'week', noRef.length + ' quotation' + (noRef.length > 1 ? 's have' : ' has') + ' no reference email', noRef.map(q => q.no).join(', ') + '. Without it, nobody can find the customer’s email thread from the quote. Add the RFQ email subject.', {key:'noref:' + noRef.length});
   const supById = Object.fromEntries(BIZ.suppliers.map(s => [String(s.id), s]));

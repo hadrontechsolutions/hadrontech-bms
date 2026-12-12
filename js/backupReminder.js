@@ -53,7 +53,7 @@ async function refreshBackupBanner() {
     return;
   }
   const message = days === null
-    ? `You haven't exported a backup yet. Since all data lives in this browser only, please export one now.`
+    ? `You haven't exported a backup yet. Since all your data lives only on this computer, please export one now.`
     : `It's been ${days} day${days === 1 ? '' : 's'} since your last backup. Please export a fresh one.`;
 
   if (!host) return; // shell not present (shouldn't happen, but don't crash)
@@ -107,7 +107,7 @@ async function maybeShowBackupPrompt() {
   overlay.innerHTML = `
     <div class="confirm-modal-box">
       <h3>Save a backup?</h3>
-      <p>You've made changes since your last backup. Since everything in this app lives only in this browser, it's worth saving a copy now — especially before closing your browser.</p>
+      <p>You've made changes since your last backup. Since everything in this app lives only on this computer, it's worth saving a copy now — especially before closing the app.</p>
       <div class="confirm-modal-actions">
         <button class="btn-line" id="backupPromptLater">Not Now</button>
         <button class="btn-amber" id="backupPromptNow">Back Up Now</button>

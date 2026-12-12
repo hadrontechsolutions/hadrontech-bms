@@ -37,7 +37,7 @@ async function requestPersistentStorage() {
     const since = days === null ? `You haven't saved a backup yet` : `Your last backup was ${days} day${days === 1 ? '' : 's'} ago`;
     host.className = 'backup-banner';
     host.innerHTML = `
-      <span>⚠ Your browser may clear this app's data if the computer runs low on disk space. ${since} — please save a backup.</span>
+      <span>⚠ This app's data could be lost if the computer runs low on disk space. ${since} — please save a backup.</span>
       <span class="backup-banner-actions">
         <button id="storageRiskBackupNow">Back Up Now</button>
         <button id="storageRiskDismiss" class="banner-dismiss" title="Dismiss for this session">✕</button>
