@@ -18,5 +18,6 @@ contextBridge.exposeInMainWorld('desktopBMS', {
   dataInfo: () => call('data:info'),
   dataShow: () => call('data:show'),
   dataChange: () => call('data:change'),
-  dataDeleteOld: () => call('data:deleteOld')
+  dataDeleteOld: () => call('data:deleteOld'),
+  closeInfo: (t) => ipcRenderer.sendSync('close:info', String(t || '').slice(0, 300))
 });

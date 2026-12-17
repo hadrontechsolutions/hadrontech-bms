@@ -27,6 +27,7 @@ async function refreshBackupBanner() {
   const limit = settings.backupReminderDays || 7;
   const overdue = isBackupOverdue(settings);
   window.__backupOverdueHard = days === null ? false : days >= limit * 2; // only nag hard once it's well overdue
+  window.__backupOverdueDays = days;
 
   let host = document.getElementById('backupBanner');
 

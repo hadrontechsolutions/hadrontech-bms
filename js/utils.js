@@ -160,7 +160,18 @@ function guardNavigation() {
 window.addEventListener('beforeunload', (e) => {
   // Native browsers no longer allow a custom message here — they show their own generic
   // "leave site?" text — but the prompt itself is still a useful last-chance nag.
-  if (_dirty || window.__backupOverdueHard) { e.preventDefault(); e.returnValue = ''; }
+  if (_dirty || window.__backupOverdueHard) {
+    // desktop app: tell its "close anyway?" box exactly why it is asking
+    try {
+      if (window.desktopBMS && window.desktopBMS.closeInfo) {
+        const lines = [];
+        if (_dirty) lines.push('This page has changes that are not saved yet.');
+        if (window.__backupOverdueHard) lines.push(window.__backupOverdueDays > 0 ? `Your last backup was ${window.__backupOverdueDays} days ago.` : 'Your last backup is overdue.');
+        window.desktopBMS.closeInfo(lines.join('\n'));
+      }
+    } catch (err) { /* the generic box still works */ }
+    e.preventDefault(); e.returnValue = '';
+  }
 });
 
 /* ---------- Small DOM helpers ---------- */

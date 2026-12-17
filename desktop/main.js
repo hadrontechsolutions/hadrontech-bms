@@ -23,6 +23,8 @@ let win = null;
 app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 
 /* ---- folders the BMS may read/write: only ones the person picked in a dialog (backup folder, a saved file) ---- */
+let closeWhy = ''; // the page tells us why it is asking before closing
+ipcMain.on('close:info', (e, t) => { closeWhy = String(t || '').slice(0, 300); e.returnValue = true; });
 const cfgNow = () => D.readConfig(CFG_PATH);
 const allowedRoots = () => cfgNow().allowedRoots || [];
 const allowedFiles = new Set();
@@ -150,8 +152,9 @@ function createWindow() {
 
   // the BMS asks "leave this page?" when there is unsaved work or an overdue backup; Electron needs us to answer it
   win.webContents.on('will-prevent-unload', (e) => {
+    const why = closeWhy; closeWhy = '';
     const choice = dialog.showMessageBoxSync(win, { type: 'question', buttons: ['Stay', 'Close anyway'], defaultId: 0, cancelId: 0, title: 'Hadrontech BMS',
-      message: 'You have unsaved changes, or your last backup is getting old.', detail: 'Close the BMS anyway?' });
+      message: 'Close the BMS?', detail: (why || 'You have unsaved changes, or your last backup is getting old.') + '\n\nStay to save or back up first, or close anyway.' });
     if (choice === 1) e.preventDefault();
   });
   win.webContents.on('did-fail-load', (e, code, desc) => dialog.showErrorBox('Hadrontech BMS', 'The BMS could not load (' + desc + ').'));

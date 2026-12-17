@@ -1,8 +1,12 @@
 <title>Hadrontech Office</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Pixelify+Sans:wght@500;700&display=swap">
+<style>
+/* fonts are stored inside the app (office/fonts), so the Office looks the same with or without internet */
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:400;font-style:normal;font-display:swap;src:url("fonts/atkinson-hyperlegible-latin-400-normal.woff2") format("woff2")}
+@font-face{font-family:"Atkinson Hyperlegible";font-weight:700;font-style:normal;font-display:swap;src:url("fonts/atkinson-hyperlegible-latin-700-normal.woff2") format("woff2")}
+@font-face{font-family:"Pixelify Sans";font-weight:500;font-style:normal;font-display:swap;src:url("fonts/pixelify-sans-latin-500-normal.woff2") format("woff2")}
+@font-face{font-family:"Pixelify Sans";font-weight:700;font-style:normal;font-display:swap;src:url("fonts/pixelify-sans-latin-700-normal.woff2") format("woff2")}
+</style>
 <style>
 /* Layout: tabs (Dashboard / Meeting Room / Decisions & Tasks). Dashboard = Manager's plan then worker cards.
    Palette follows the pixel art pack's 16 colours so the scene and the UI read as one world. */
@@ -2239,7 +2243,7 @@ function renderSupplier(parsed){
 function previewTable(title, sub, cols, rows, shown, changed, isNew, dupOf){
   let h = '<div class="panel"><div><h3>' + title + '</h3><p class="sub">' + sub + '</p></div><div class="tablewrap"><table class="tasks pdb"><thead><tr>' + cols.map(c => '<th>' + c[1] + '</th>').join('') + '</tr></thead><tbody>';
   for (const p of rows) h += '<tr' + (p === shown ? ' class="hl' + (isNew && dupOf ? ' dup' : '') + '"' : '') + '>' + cols.map(([k, , get], ci) => { const v = get ? get(p) : p[k]; const s = String(v ?? ''); const unsaved = p === shown && isNew && ci === 0;
-    return '<td' + (p === shown && (isNew || changed.has(k)) ? ' class="chg"' : '') + '>' + (unsaved ? '<span class="nolink">' + esc(s) + '</span><span class="pnote">not saved yet' + (dupOf ? ' · possible duplicate of <span class="nolink">' + esc(dupOf) + '</span>' : '') + '</span>' : esc(s.length > 70 ? s.slice(0, 70) + '…' : s)) + '</td>'; }).join('') + '</tr>';
+    return '<td' + (p === shown && (isNew || changed.has(k)) ? ' class="chg"' : '') + '>' + (unsaved ? '<span class="nolink">NEW</span><span class="pnote">number assigned when you save it in the BMS' + (dupOf ? ' · possible duplicate of <span class="nolink">' + esc(dupOf) + '</span>' : '') + '</span>' : esc(s.length > 70 ? s.slice(0, 70) + '…' : s)) + '</td>'; }).join('') + '</tr>';
   return h + '</tbody></table></div></div>';
 }
 function saveProduct(o, dup, dupOf){
@@ -2253,7 +2257,7 @@ function saveProduct(o, dup, dupOf){
   const shown = dup || rec;
   const cols = [['itemNo','Item No'], ['category','Category'], ['description','Description'], ['supplier','Default Supplier'], ['standardCost','Std Cost'], ['currency','Cur'], ['estimatedFreightCost','Freight'], ['freightCoversQty','Freight Qty'], ['leadTime','Lead Time']];
   const rows = CAT.products.filter(p => p !== shown).slice(-4).concat([shown]);
-  const sub = (dup ? 'Changes for ' + shown.itemNo + ': ' + (changed.size ? [...changed].map(k => (cols.find(c => c[0] === k) || [k, k])[1]).join(', ') + ' changed (highlighted).' : 'nothing changed.') : 'New row ' + shown.itemNo + ' at the end of the list.') + (dup ? ' Preview only — nothing was saved. Make the change in the BMS with the button below.' : ' Preview only — nothing was saved. Enter it in the BMS with the button below; the BMS gives the final item number.');
+  const sub = (dup ? 'Changes for ' + shown.itemNo + ': ' + (changed.size ? [...changed].map(k => (cols.find(c => c[0] === k) || [k, k])[1]).join(', ') + ' changed (highlighted).' : 'nothing changed.') : 'New row at the end of the list. Its Item No is assigned by the BMS when you save it.') + (dup ? ' Preview only — nothing was saved. Make the change in the BMS with the button below.' : ' Preview only — nothing was saved. Enter it in the BMS with the button below; the BMS gives the final item number.');
   document.getElementById('prodDb').innerHTML = (lastSupplierPreview || '') + previewTable('Products database — preview', sub, cols, rows, shown, changed, !dup, dupOf) + '<p><button class="btn primary" type="button" data-bms-goto="' + (dup && dup.id ? '/products/' + dup.id + '/edit' : '/products/new') + '">' + (dup ? 'Open ' + esc(dup.itemNo) + ' in the BMS to update it' : 'Open New Product in the BMS') + '</button></p>';
   lastSupplierPreview = '';
   document.querySelectorAll('#prodResult [data-save]').forEach(b => b.disabled = true);
