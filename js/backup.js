@@ -55,6 +55,13 @@ async function renderBackupPage() {
     </div>
 
     <div class="card">
+      <h3 class="section-title">Also Copy Backups To (optional)</h3>
+      <p class="muted-text">Every backup is also saved into these folders, up to 2. Use them for your Google Drive and Dropbox folders so each backup goes online automatically.</p>
+      <div id="extraFoldersList">${await extraFoldersHTML()}</div>
+      <button class="btn-line" id="btnAddExtraFolder" ${(settings.extraBackupFolders || []).length >= MAX_EXTRA_FOLDERS ? 'disabled' : ''}>Add Folder...</button>
+    </div>
+
+    <div class="card">
       <h3 class="section-title">Full JSON Backup</h3>
       <p class="muted-text">Contains every record in every module, plus your settings and document number counters.</p>
       <button class="btn-amber" id="btnExportJson">Export Full Backup (.json)</button>
@@ -91,6 +98,8 @@ async function renderBackupPage() {
   document.getElementById('btnImportJson').onclick = chooseRestoreFile;
   document.getElementById('fileRestore').addEventListener('change', handleRestoreFile);
   document.getElementById('btnChooseFolder').onclick = chooseBackupFolder;
+  document.getElementById('btnAddExtraFolder').onclick = addExtraFolder;
+  document.querySelectorAll('[data-remove-extra]').forEach(b => { b.onclick = () => removeExtraFolder(Number(b.getAttribute('data-remove-extra'))); });
   const forgetBtn = document.getElementById('btnForgetFolder');
   if (forgetBtn) forgetBtn.onclick = forgetBackupFolder;
   document.getElementById('btnSaveFilename').onclick = async () => {
@@ -182,6 +191,90 @@ async function chooseBackupFolder() {
     if (err && err.name === 'AbortError') return; // person closed the picker without choosing
     toast('Could not set that folder: ' + err.message, 'err');
   }
+}
+
+/* ------------------------------------------------------------
+   Extra backup folders -- every backup is ALSO written into up to two more folders (for example the folders that
+   Google Drive and Dropbox keep in sync). The main Backup Folder stays the one Restore looks in first.
+   ------------------------------------------------------------ */
+const MAX_EXTRA_FOLDERS = 2;
+
+function extraFolderHandles(settings) {
+  const list = (settings && settings.extraBackupFolders) || [];
+  return list.map(h => {
+    if (!h) return null;
+    if (window.__bmsDesktop) return (typeof h.path === 'string' && h.path) ? (window.desktopRehydrateHandle ? window.desktopRehydrateHandle(h) : h) : null;
+    return h;
+  });
+}
+function folderLabel(h) { return (window.__bmsDesktop && h && h.path) ? h.path : (h && h.name) || 'folder'; }
+function samePath(a, b) { return !!a && !!b && String(a).replace(/[\\/]+$/, '').toLowerCase() === String(b).replace(/[\\/]+$/, '').toLowerCase(); }
+
+async function extraFoldersHTML() {
+  const settings = await DB.getSettings();
+  const list = settings.extraBackupFolders || [];
+  if (!list.length) return `<p class="muted-text" style="font-weight:400;">No extra folders yet.</p>`;
+  const last = settings.lastExtraBackup || {};
+  const rows = list.map((h, i) => {
+    const label = escapeHtml((window.__bmsDesktop && h && h.path) ? h.path : (h && h.name) || 'folder');
+    const r = (last.results || []).find(x => samePath(x.path, h && h.path));
+    const status = !r ? '' : (r.ok ? `<span style="color:#15803d;">✔ Last copy saved ${escapeHtml(new Date(last.date).toLocaleString())}</span>` : `<span style="color:#b91c1c;">✖ Last copy failed — check that this folder still exists</span>`);
+    return `<div style="display:grid; grid-template-columns:minmax(240px,1.2fr) minmax(200px,1fr) auto; align-items:center; gap:12px; margin:6px 0;"><span style="font-weight:600;">📁 ${label}</span><span style="font-size:12px;">${status}</span><button class="btn-line btn-sm" data-remove-extra="${i}">Remove</button></div>`;
+  });
+  return rows.join('');
+}
+
+async function addExtraFolder() {
+  if (!window.showDirectoryPicker) { toast('Choosing a folder is not available here.', 'err'); return; }
+  const settings = await DB.getSettings();
+  const list = settings.extraBackupFolders || [];
+  if (list.length >= MAX_EXTRA_FOLDERS) { toast(`You can add up to ${MAX_EXTRA_FOLDERS} extra folders. Remove one first.`, 'err'); return; }
+  try {
+    const handle = await window.showDirectoryPicker({ mode: 'readwrite' });
+    const main = folderHandleOf(settings);
+    const dupe = (main && samePath(main.path, handle.path)) || list.some(h => samePath(h && h.path, handle.path));
+    if (dupe) { toast('That folder is already used for backups. Choose a different one.', 'err'); return; }
+    settings.extraBackupFolders = list.concat([handle]);
+    await DB.dbPut('settings', settings);
+    toast(`Extra backup folder added: "${folderLabel(handle)}". It is filled the next time you back up.`);
+    renderBackupPage();
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+    toast('Could not add that folder: ' + err.message, 'err');
+  }
+}
+
+async function removeExtraFolder(i) {
+  const settings = await DB.getSettings();
+  const list = settings.extraBackupFolders || [];
+  list.splice(i, 1);
+  settings.extraBackupFolders = list;
+  await DB.dbPut('settings', settings);
+  toast('Extra backup folder removed. Files already saved there stay where they are.');
+  renderBackupPage();
+}
+
+/** Writes the backup into every extra folder. Never throws; returns [{path, ok}]. */
+async function copyBackupToExtraFolders(settings, filename, json) {
+  const handles = extraFolderHandles(settings);
+  const out = [];
+  for (let i = 0; i < handles.length; i++) {
+    const h = handles[i], raw = (settings.extraBackupFolders || [])[i] || {};
+    const path = raw.path || (h && h.name) || '';
+    let ok = false;
+    try {
+      if (h) {
+        let perm = await h.queryPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') perm = await h.requestPermission({ mode: 'readwrite' });
+        if (perm === 'granted') {
+          const w = await (await h.getFileHandle(filename, { create: true })).createWritable();
+          await w.write(json); await w.close(); ok = true;
+        }
+      }
+    } catch (e) { ok = false; }
+    out.push({ path, ok });
+  }
+  return out;
 }
 
 async function forgetBackupFolder() {
@@ -376,13 +469,24 @@ async function exportFullBackup() {
   }
   if (!saved) downloadFile(filename, json, 'application/json');
 
+  // Also copy into the extra folders (Google Drive / Dropbox folders), if any were added
+  let extraResults = [];
+  if ((settings.extraBackupFolders || []).length) {
+    extraResults = await copyBackupToExtraFolders(settings, filename, json);
+    settings.lastExtraBackup = { date: new Date().toISOString(), results: extraResults };
+  }
+
   settings.lastBackupExport = new Date().toISOString();
   settings.lastBackupTotal = counts.total;
   await DB.dbPut('settings', settings);
   await DB.logActivity('Exported full JSON backup');
   const storageBanner = document.getElementById('storageRiskBanner'); // the 'browser may clear data' warning is no longer needed once a backup exists
   if (storageBanner) { storageBanner.innerHTML = ''; storageBanner.className = ''; }
-  toast(`Backup saved: ${counts.total} record${counts.total === 1 ? '' : 's'}.` + (keptPrevious ? ` The previous file was kept in "${PREVIOUS_BACKUPS_FOLDER}".` : ''));
+  toast(`Backup saved: ${counts.total} record${counts.total === 1 ? '' : 's'}.` + (keptPrevious ? ` The previous file was kept in "${PREVIOUS_BACKUPS_FOLDER}".` : '')
+    + (extraResults.some(r => r.ok) ? ` Also copied to ${extraResults.filter(r => r.ok).length} extra folder${extraResults.filter(r => r.ok).length === 1 ? '' : 's'}.` : ''));
+  const failedExtra = extraResults.filter(r => !r.ok);
+  if (failedExtra.length) toast('Could not copy the backup to: ' + failedExtra.map(r => r.path).join(', ') + '. Check that the folder still exists.', 'err');
+  try { if (document.getElementById('extraFoldersList')) document.getElementById('extraFoldersList').innerHTML = await extraFoldersHTML(); document.querySelectorAll('[data-remove-extra]').forEach(b => { b.onclick = () => removeExtraFolder(Number(b.getAttribute('data-remove-extra'))); }); } catch (e3) { /* status refresh is cosmetic */ }
   if (window.BackupReminder) await BackupReminder.refreshBackupBanner();
   window.__unbackedActivity = false;
   if (window.BackupReminder && window.BackupReminder.resetBackupPromptThrottle) window.BackupReminder.resetBackupPromptThrottle();
