@@ -128,3 +128,13 @@
     }
   };
 })();
+
+/* Show the installed version under the title (desktop app only). */
+(function(){
+  if(!window.desktopBMS||!window.desktopBMS.info) return;
+  window.desktopBMS.info().then(function(i){
+    window.__appVersion=i.version;
+    var sub=document.querySelector('#brandText .sub');
+    if(sub) sub.textContent='Business Management System · v'+i.version;
+  }).catch(function(){});
+})();

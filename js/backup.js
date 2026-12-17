@@ -213,7 +213,7 @@ function samePath(a, b) { return !!a && !!b && String(a).replace(/[\\/]+$/, '').
 async function extraFoldersHTML() {
   const settings = await DB.getSettings();
   const list = settings.extraBackupFolders || [];
-  if (!list.length) return `<p class="muted-text" style="font-weight:400;">No extra folders yet.</p>`;
+  if (!list.length) return `<p style="font-weight:600; color:#b45309;">⚠ No folders added yet — backups are NOT being copied to Google Drive or Dropbox. Click "Add Folder..." below and pick each folder.</p>`;
   const last = settings.lastExtraBackup || {};
   const rows = list.map((h, i) => {
     const label = escapeHtml((window.__bmsDesktop && h && h.path) ? h.path : (h && h.name) || 'folder');
