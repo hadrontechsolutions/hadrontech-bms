@@ -16,6 +16,9 @@ async function renderBackupPage() {
   const days = BackupReminder.daysSinceBackup(settings);
   const lastBackupText = days === null ? 'Never backed up yet' : (days === 0 ? 'Today' : `${days} day${days === 1 ? '' : 's'} ago`);
 
+  const STORE_NAMES = { customers:'Customers', suppliers:'Suppliers', products:'Products', quotations:'Quotations', customerPOs:'Customer POs', salesOrders:'Sales Orders', supplierPOs:'Supplier POs', enquiries:'RFQs', stockMovements:'Stock Movements', proformaInvoices:'Proforma Invoices', technicalOffers:'Technical Offers', expenses:'Expenses', notes:'Notes', partners:'Partners', distributions:'Distributions', deliveryReceipts:'Delivery Receipts', activity:'Activity Log' };
+  const dataRows = BACKUP_STORES.filter(s => s !== 'settings' && s !== 'counters').map(s => [STORE_NAMES[s] || s, counts[s]]);
+
   const content = document.getElementById('content');
   content.innerHTML = `
     <div class="page-head"><h1>Backup &amp; Restore</h1></div>
@@ -32,10 +35,12 @@ async function renderBackupPage() {
     <div id="dataFolderCard"></div>
 
     <div class="card">
-      <h3 class="section-title">Current Data</h3>
-      <table class="data-table compact"><tbody>
-        ${BACKUP_STORES.filter(s => s !== 'settings' && s !== 'counters').map(s => `<tr><td>${s}</td><td>${counts[s]} record(s)</td></tr>`).join('')}
-      </tbody></table>
+      <details class="data-counts">
+        <summary><span class="section-title" style="display:inline;margin:0;">Current Data</span><span class="muted-text"> — ${dataRows.filter(r => r[0] !== 'Activity Log').reduce((a, r) => a + r[1], 0).toLocaleString()} records (click to show the list)</span></summary>
+        <div class="data-grid">
+          ${dataRows.map(r => `<div><span>${escapeHtml(r[0])}</span><b>${r[1].toLocaleString()}</b></div>`).join('')}
+        </div>
+      </details>
     </div>
 
     <div class="card">
