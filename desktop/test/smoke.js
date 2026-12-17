@@ -21,6 +21,7 @@ const ARGS = process.env.BMS_EXE ? ['--no-sandbox', '--disable-gpu'] : [APPDIR, 
   const info = await page.evaluate(() => window.desktopBMS.info());
   ok(info.dataDir === userData, 'the data folder is the one chosen: ' + info.dataDir);
   ok((await page.evaluate(() => document.querySelectorAll('.nav-link').length)) >= 10, 'the sidebar menu is there');
+  ok(await page.evaluate((v) => document.querySelector('#brandText').textContent.includes('v' + v), info.version), 'the version is shown under the title: v' + info.version);
 
   // use the app: add a customer through the BMS's own database layer, then open the pages
   await page.evaluate(async () => {

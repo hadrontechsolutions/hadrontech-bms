@@ -1,6 +1,6 @@
 Unicode true
 !define APPNAME "Hadrontech BMS"
-!define VERSION "1.0.20"
+!define VERSION "1.0.21"
 !define EXE "Hadrontech BMS.exe"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HadrontechBMS"
 !include MUI2.nsh
@@ -26,7 +26,7 @@ BrandingText "Hadrontech Industrial Solutions"
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
-VIProductVersion "1.0.20.0"
+VIProductVersion "1.0.21.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "CompanyName" "Hadrontech Industrial Solutions"
 VIAddVersionKey "FileDescription" "${APPNAME} installer"
@@ -39,6 +39,10 @@ Function .onInit
 FunctionEnd
 
 Section "Install"
+  ; remove the previous version's program files first (data and backups are stored elsewhere and are not touched)
+  IfFileExists "$INSTDIR\Uninstall Hadrontech BMS.exe" 0 +3
+    IfFileExists "$INSTDIR\${EXE}" 0 +2
+      ExecWait '"$INSTDIR\Uninstall Hadrontech BMS.exe" /S _?=$INSTDIR'
   SetOutPath "$INSTDIR"
   File /r "..\desktop\dist\win-unpacked\*.*"
   File "icon.ico"

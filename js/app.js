@@ -9,7 +9,7 @@
     whether one is uploaded. The app header is always text-only. */
 function applyBrandHeader(settings) {
   const text = document.getElementById('brandText');
-  text.innerHTML = `${escapeHtml((settings.logoText || settings.companyName || 'HADRONTECH').toUpperCase())}<span class="sub">Business Management System</span>`;
+  text.innerHTML = `${escapeHtml((settings.logoText || settings.companyName || 'HADRONTECH').toUpperCase())}<span class="sub">Business Management System${window.__appVersion ? ' · v' + escapeHtml(window.__appVersion) : ''}</span>`;
 }
 window.applyBrandHeader = applyBrandHeader;
 
