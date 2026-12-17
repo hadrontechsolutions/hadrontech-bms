@@ -1,7 +1,7 @@
 /* main.js — the Hadrontech BMS desktop app (Electron).
    It shows the same BMS you already use (the files in ./app), in its own window, with its own data folder,
    so clearing browser history can never touch the data and no browser permission pop-ups are needed. */
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell, WebContentsView } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, shell, WebContentsView, net } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const D = require('./datadir');
@@ -35,6 +35,27 @@ function rememberRoot(p) {
 const deny = () => { throw new Error('The BMS is not allowed to use that location. Choose the folder again in Backup & Restore.'); };
 
 ipcMain.handle('app:info', () => ({ version: app.getVersion(), dataDir: app.getPath('userData'), platform: process.platform }));
+
+/* Market exchange rates (reference rates from central banks via api.frankfurter.dev). This is the only place the BMS goes online:
+   it sends nothing but 3-letter currency codes and gets back one number per currency. */
+ipcMain.handle('fx:rates', async (e, codes) => {
+  const list = [...new Set((Array.isArray(codes) ? codes : []).map(c => String(c).toUpperCase()).filter(c => /^[A-Z]{3}$/.test(c) && c !== 'PHP'))].slice(0, 20);
+  if (process.env.BMS_TEST_FX) { try { return JSON.parse(process.env.BMS_TEST_FX); } catch (_) { return { ok: false, error: 'test data unreadable' }; } }
+  const rates = {}, failed = []; let date = '';
+  await Promise.all(list.map(async (c) => {
+    try {
+      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+      const r = await net.fetch('https://api.frankfurter.dev/v1/latest?base=' + c + '&symbols=PHP', { signal: ctl.signal });
+      clearTimeout(t);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      const v = j && j.rates && Number(j.rates.PHP);
+      if (!(v > 0)) throw new Error('no rate');
+      rates[c] = v; if (j.date && j.date > date) date = j.date;
+    } catch (_) { failed.push(c); }
+  }));
+  return { ok: Object.keys(rates).length > 0, date, rates, failed };
+});
 
 ipcMain.handle('dlg:chooseFolder', async (e, opts) => {
   const r = await dialog.showOpenDialog(win, { title: (opts && opts.title) || 'Choose a folder', properties: ['openDirectory', 'createDirectory'] });

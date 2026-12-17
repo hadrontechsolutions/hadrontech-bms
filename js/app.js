@@ -68,6 +68,7 @@ async function boot() {
     applyBrandHeader(settings);
     if (window.BackupReminder) await BackupReminder.refreshBackupBanner();
     await requestPersistentStorage();
+    if (window.FxRates) setTimeout(() => FxRates.maybePrompt(), 5000);
   } catch (err) {
     document.getElementById('content').innerHTML =
       `<div class="empty-state"><h3>Could not open the local database</h3><p>${escapeHtml(err.message)}</p>

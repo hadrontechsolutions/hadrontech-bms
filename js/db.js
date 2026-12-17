@@ -239,6 +239,9 @@ const DEFAULT_SETTINGS = {
   tin: '',
   defaultCurrency: 'PHP',
   referenceRates: { USD: 58, EUR: 62 }, // exchange rate TO PHP for each non-PHP currency in use; PHP itself is always 1 and implicit — add/edit currencies (e.g. SGD, HKD, QAR, AED) in Settings
+  fxAutoCheck: false, // weekly pop-up offering today's market exchange rates (desktop app only); never changes anything without a click
+  fxAddPHP: 3, // pesos added on top of the market rate
+  fxLastAsked: null, // ISO date of the last weekly pop-up that was answered
   defaultVatRate: 12,
   defaultPaymentTerms: '50% down payment, 50% before delivery',
   defaultQuotationValidityDays: 30,

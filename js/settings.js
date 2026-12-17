@@ -104,6 +104,13 @@ Router.route('/settings', async () => {
 
       <div class="settings-tab-panel" data-tab="currencies">
       <p class="muted-text">Add each currency your suppliers quote in (3-letter code) and its rate to PHP. PHP is always 1.</p>
+      ${window.desktopBMS && window.desktopBMS.fxRates ? `
+      <div class="fx-box">
+        <label class="check-row"><input type="checkbox" id="s_fxAutoCheck" ${settings.fxAutoCheck ? 'checked' : ''}> Once a week, show me today's market exchange rates and ask before changing mine</label>
+        <div class="fx-line">Add <input type="number" id="s_fxAddPHP" min="0" step="0.01" value="${settings.fxAddPHP ?? 3}" style="width:80px;"> PHP on top of the market rate for every currency below.
+          <button type="button" class="btn-line btn-sm" id="btnFxNow">Check rates now</button></div>
+        <div class="hint">${settings.fxLastAsked ? 'Last weekly check answered: ' + escapeHtml(new Date(settings.fxLastAsked).toLocaleDateString()) + '.' : 'Not checked yet.'} Needs internet; nothing changes unless you click Update. Existing quotations and POs keep the rate they were made with.</div>
+      </div>` : ''}
       <table class="data-table compact" id="currencyTable">
         <thead><tr><th style="width:140px;">Currency</th><th>Rate to PHP</th></tr></thead>
         <tbody>
@@ -225,6 +232,14 @@ Router.route('/settings', async () => {
     }
   });
 
+  const btnFxNow = document.getElementById('btnFxNow');
+  if (btnFxNow) btnFxNow.onclick = async () => {
+    // use the add-on typed on screen, and the rates as currently listed, without needing Save first
+    const add = Number(document.getElementById('s_fxAddPHP').value); 
+    const rates = {}; content.querySelectorAll('#currencyTable [data-ccy-row]').forEach(tr => { const c = tr.querySelector('.ccy-code').value.trim().toUpperCase(); const r = Number(tr.querySelector('.ccy-rate').value); if (c && r > 0) rates[c] = r; });
+    await FxRates.prompt({ force: true, add: add >= 0 ? add : 3, rates, onApplied: (map) => { content.querySelectorAll('#currencyTable [data-ccy-row]').forEach(tr => { const c = tr.querySelector('.ccy-code').value.trim().toUpperCase(); if (map[c]) tr.querySelector('.ccy-rate').value = map[c]; }); } });
+  };
+
   // ---- Logo upload ----
   let pendingLogoDataUrl = settings.logoDataUrl || '';
   const MAX_LOGO_BYTES = 1.5 * 1024 * 1024; // 1.5MB safety cap so backups don't bloat
@@ -309,6 +324,8 @@ Router.route('/settings', async () => {
       userName: document.getElementById('s_userName').value,
       defaultCurrency: document.getElementById('s_defaultCurrency').value,
       defaultVatRate: Number(document.getElementById('s_defaultVatRate').value) || 12,
+      fxAutoCheck: document.getElementById('s_fxAutoCheck') ? document.getElementById('s_fxAutoCheck').checked : !!settings.fxAutoCheck,
+      fxAddPHP: document.getElementById('s_fxAddPHP') ? (Number(document.getElementById('s_fxAddPHP').value) >= 0 ? Number(document.getElementById('s_fxAddPHP').value) : 3) : (settings.fxAddPHP ?? 3),
       referenceRates: Object.fromEntries(
         [...content.querySelectorAll('#currencyTable [data-ccy-row]')]
           .map(tr => [tr.querySelector('.ccy-code').value.trim().toUpperCase(), Number(tr.querySelector('.ccy-rate').value) || 0])

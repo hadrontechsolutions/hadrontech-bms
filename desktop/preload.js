@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('desktopBMS', {
   isDesktop: true,
   sep: process.platform === 'win32' ? '\\' : '/',
   info: () => call('app:info'),
+  fxRates: (codes) => call('fx:rates', codes),
   chooseFolder: (o) => call('dlg:chooseFolder', o),
   saveDialog: (o) => call('dlg:saveFile', o),
   openDialog: (o) => call('dlg:openFile', o),
