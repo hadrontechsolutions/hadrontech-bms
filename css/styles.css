@@ -75,7 +75,15 @@ a.btn-amber{border:1px solid transparent;}
 .brand{display:flex; align-items:center; gap:10px;}
 .brand-text{font-weight:800; letter-spacing:.03em; font-size:15px;}
 .brand-text .sub{display:block; font-family:var(--mono); font-weight:400; font-size:9px; letter-spacing:.16em; color:#9fb0c9; text-transform:uppercase;}
-.header-user{font-size:12px; color:#c3cee0;}
+.header-user{font-size:12px; color:#c3cee0; display:flex; gap:8px; align-items:center;}
+.status-chip{display:inline-flex; align-items:center; gap:6px; padding:4px 10px; border:1px solid rgba(195,206,224,.25); border-radius:999px; font-size:12px; white-space:nowrap; cursor:default;}
+.status-chip.clickable{cursor:pointer;}
+.status-chip.clickable:hover{background:rgba(255,255,255,.08);}
+.status-chip .dot{width:8px; height:8px; border-radius:50%; display:inline-block; background:#94a3b8;}
+.status-chip .dot.green{background:#22c55e; box-shadow:0 0 6px #22c55e;}
+.status-chip .dot.amber{background:#f59e0b;}
+.status-chip .dot.red{background:#ef4444;}
+.status-chip .dot.grey{background:#94a3b8;}
 
 .app-sidebar{
   position:fixed; top:56px; left:0; bottom:0; width:210px; background:var(--navy-2);
@@ -506,3 +514,4 @@ td.desc-col{max-width:320px; width:320px;}
 
 .fx-box{background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:12px 14px; margin:10px 0 14px;}
 .fx-box .fx-line{margin-top:8px; font-size:13px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+@media (max-width:1150px){ .status-chip{font-size:11px; padding:3px 7px; gap:4px;} .header-user{gap:5px;} }

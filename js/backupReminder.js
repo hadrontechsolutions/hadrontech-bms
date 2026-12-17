@@ -22,6 +22,7 @@ function isBackupOverdue(settings) {
 }
 
 async function refreshBackupBanner() {
+  if (window.StatusBar) StatusBar.refresh();
   const settings = await DB.getSettings();
   const days = daysSinceBackup(settings);
   const limit = settings.backupReminderDays || 7;
