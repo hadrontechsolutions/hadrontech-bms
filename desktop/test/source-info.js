@@ -47,14 +47,14 @@ const ARGS = process.env.BMS_EXE ? ['--no-sandbox', '--disable-gpu'] : [APPDIR, 
   await page.click('#srcClose');
   await page.click('.src-desc-link', { position: { x: 20, y: 8 } }); await wait(1200);
   ok(await page.evaluate((id) => location.hash === '#/products/' + id, ids.pr), 'clicking the description opens the product page');
-  // 3. edit page: eye works; opening the product with unsaved changes asks first
+  // 3. edit page: no sourcing eye on the description (only the original freight eye remains)
   await page.evaluate((id) => { location.hash = '#/quotations/' + id + '/edit'; }, ids.q); await wait(1800);
-  ok(await page.evaluate(() => document.querySelectorAll('#linesBody .src-eye').length) === 2, 'edit page: eye icon on each line');
-  await page.click('#linesBody .src-eye[data-lineid="LA"]'); await page.waitForSelector('#srcOverlay');
-  ok(/Ana Cruz/.test(await page.evaluate(() => document.getElementById('srcOverlay').textContent)), 'edit page pop-up shows the line supplier');
-  await page.evaluate(() => { window.__asked = 0; window.confirm = () => { window.__asked++; return false; }; markDirty(); });
-  await page.click('#srcOpenProduct', { timeout: 5000 }); await wait(800);
-  ok(await page.evaluate(() => window.__asked) === 1 && await page.evaluate(() => location.hash.endsWith('/edit')), 'unsaved changes: it asks first and stays on the quotation when you say no');
+  ok(await page.evaluate(() => document.querySelectorAll('#linesBody .src-eye').length) === 0, 'edit page: no sourcing eye beside the description');
+  ok(await page.evaluate(() => document.querySelectorAll('#linesBody .ln-info-btn').length) >= 1, 'edit page: the original freight eye is still there');
+  // the view-page eye uses the same icon and look as the freight eye
+  await page.evaluate((id) => { location.hash = '#/quotations/' + id; }, ids.q); await wait(1500);
+  const same = await page.evaluate(() => { const e = document.querySelector('.src-eye svg path'); return !!e && e.getAttribute('d') === 'M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z'; });
+  ok(same, 'view page: the eye icon is the same drawing as the original freight eye');
   // 4. printed quotation never contains the eye or sourcing info
   const printSrc = fs.readFileSync(path.join(APPDIR, 'app', 'js', 'print.js'), 'utf8') + (fs.existsSync(path.join(APPDIR, 'js', 'print.js')) ? fs.readFileSync(path.join(APPDIR, 'js', 'print.js'), 'utf8') : '');
   ok(printSrc.length > 1000 && !/src-eye|SourceInfo|contactPerson.*supplier|supplier.*contactPerson/.test(printSrc), 'the print code has no eye icon or supplier contact (customer documents stay clean)');

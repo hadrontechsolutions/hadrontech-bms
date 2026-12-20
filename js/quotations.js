@@ -796,13 +796,6 @@ async function renderQuoteForm(id) {
     if (el) el.innerHTML = '';
   }
 
-  document.getElementById('linesBody').addEventListener('click', (e) => {
-    const b = e.target.closest('.src-eye');
-    if (!b) return;
-    const ln = lines.find(x => x.lineId === b.dataset.lineid);
-    if (ln && window.SourceInfo) SourceInfo.open(ln, { fmt: formatMoney, currency: currentCurrency() });
-  });
-
   function drawLines() {
     autoLotPrices();
     refreshPackageNote();
@@ -819,7 +812,7 @@ async function renderQuoteForm(id) {
         <td><button type="button" class="item-picker-trigger ln-catalog-btn">${l.itemId ? escapeHtml(l.compNo || products.find(p => String(p.id) === String(l.itemId))?.itemNo || '(item removed)') : '+ Select Item'}</button></td>
         <td><input class="ln-brand" value="${escapeHtml(l.brand)}" style="width:70px;"></td>
         <td><input class="ln-model" value="${escapeHtml(l.modelNo)}" style="width:90px;"></td>
-        <td><div style="display:flex; gap:4px; align-items:flex-start;"><textarea class="ln-desc" rows="1" style="width:160px;">${escapeHtml(l.description)}</textarea><button type="button" class="src-eye" data-lineid="${l.lineId}" title="Where we source this: supplier, contact person, email (internal — not printed)">👁</button></div></td>
+        <td><textarea class="ln-desc" rows="1" style="width:160px;">${escapeHtml(l.description)}</textarea></td>
         <td><input class="ln-option" list="optionSuggestions" value="${escapeHtml(l.optionGroup || '')}" placeholder="e.g. Option 1" style="width:85px;"></td>
         <td><input class="ln-qty" type="number" min="0" step="any" value="${l.qty}" style="width:55px;"></td>
         <td><input class="ln-uom" value="${escapeHtml(l.uom)}" style="width:45px;"></td>
@@ -1404,7 +1397,7 @@ async function renderQuoteDetail(id) {
       : `${formatMoney(fAmt, fCcy)}${fConv}<div style="font-size:10px; color:#b45309;">per unit (old) — review</div>`;
     return `<tr>
       <td>${i + 1}</td>
-      <td class="desc-col">${descClip((l.brand ? l.brand + ' — ' : '') + (l.modelNo ? l.modelNo + ' — ' : '') + (l.description || ''), '', { href: l.itemId ? '#/products/' + l.itemId : '', hrefTitle: "Open this product's page", afterHtml: `<button type="button" class="src-eye" data-lineid="${escapeHtml(l.lineId || '')}" title="Where we source this: supplier, contact person, email (internal — not printed)">👁</button>` })}</td>
+      <td class="desc-col">${descClip((l.brand ? l.brand + ' — ' : '') + (l.modelNo ? l.modelNo + ' — ' : '') + (l.description || ''), '', { href: l.itemId ? '#/products/' + l.itemId : '', hrefTitle: "Open this product's page", afterHtml: `<button type="button" class="src-eye" data-lineid="${escapeHtml(l.lineId || '')}" title="Where we source this: supplier, contact person, email (internal — not printed)" aria-label="Where we source this"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>` })}</td>
       <td>${l.qty} ${escapeHtml(l.uom)}</td>
       <td class="internal-only-col" title="For internal reference only — not shown on the printed quotation">${escapeHtml(l.leadTime || '—')}</td>
       <td class="internal-only-col" title="For internal reference only — not shown on the printed quotation">${freightDisplay}</td>

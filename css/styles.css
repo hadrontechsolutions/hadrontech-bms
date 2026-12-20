@@ -516,8 +516,8 @@ td.desc-col{max-width:320px; width:320px;}
 .fx-box .fx-line{margin-top:8px; font-size:13px; display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
 @media (max-width:1150px){ .status-chip{font-size:11px; padding:3px 7px; gap:4px;} .header-user{gap:5px;} }
 
-.src-eye{border:1px solid #d6dbe4; background:#fff; border-radius:6px; cursor:pointer; padding:1px 6px; font-size:13px; line-height:1.4; flex:none;}
-.src-eye:hover{background:#fff6e5; border-color:#f0c27a;}
+.src-eye{position:relative; background:none; border:1px solid var(--line); border-radius:6px; padding:3px 4px; color:var(--steel); cursor:pointer; line-height:0; flex:none;}
+.src-eye:hover{color:var(--amber); border-color:var(--amber);}
 .src-desc-link{color:inherit; text-decoration:none; border-bottom:1px dotted #94a3b8;}
 .src-desc-link:hover{color:#b45309; border-bottom-color:#b45309;}
 .src-grid{display:flex; flex-direction:column; gap:2px; font-size:13px;}
