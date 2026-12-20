@@ -16,8 +16,9 @@ const ARGS = process.env.BMS_EXE ? ['--no-sandbox', '--disable-gpu'] : [APPDIR, 
     const sp2 = await DB.dbAdd('suppliers', { supplierNo: 'SUP-T2', companyName: 'Other Supplier', contactPerson: 'Ana Cruz', email: 'ana@other.test', currency: 'USD', status: 'Active' });
     const pr = await DB.dbAdd('products', { itemNo: 'ITEM-T0001', type: 'Product', description: 'DN50 ball valve', defaultSupplierId: sp, supplierListingUrl: 'https://example.com/listing', supplierPartNo: 'BV-50', notes: 'Quote Reference: DPC26714', unitCost: 48.28, currency: 'USD', status: 'Active' });
     const cu = await DB.dbAdd('customers', { customerNo: 'CUS-T1', companyName: 'Test Customer', status: 'Active' });
+    const longDesc = 'Tuthill 1LE-7 L Series internal gear lubrication pump, 2.86 US GPM at 50 psi, mechanical seal with Viton elastomers and O-ring, three-bolt mounting flange, suitable for liquids with 500 SSU viscosity. Direct-coupled to a 0.5 HP, 440 V, 3-phase, 60 Hz, 4-pole electric motor with direct-on-line starting.';
     const q = await DB.dbAdd('quotations', { quotationNo: 'HT-Q-T1', revision: 0, isLatest: true, status: 'Draft', customerId: cu, currency: 'PHP', vatMode: 'NonVAT', date: '2026-12-20', lines: [
-      { lineId: 'LA', itemId: pr, description: 'DN50 ball valve', qty: 1, uom: 'pc', unitCost: 48.28, costCurrency: 'USD', costExchangeRate: 58, supplierId: sp2, leadTime: '3-4 weeks', unitPrice: 4000, vatRate: 0, discountPercent: 0, markupPercent: 35 },
+      { lineId: 'LA', itemId: pr, description: longDesc, qty: 1, uom: 'pc', unitCost: 48.28, costCurrency: 'USD', costExchangeRate: 58, supplierId: sp2, leadTime: '3-4 weeks', unitPrice: 4000, vatRate: 0, discountPercent: 0, markupPercent: 35 },
       { lineId: 'LB', itemId: '', description: 'Typed line', qty: 1, uom: 'pc', unitCost: 100, supplierId: '', unitPrice: 200, vatRate: 0, discountPercent: 0, markupPercent: 0 }] });
     return { sp, sp2, pr, q };
   });
@@ -30,6 +31,9 @@ const ARGS = process.env.BMS_EXE ? ['--no-sandbox', '--disable-gpu'] : [APPDIR, 
   await page.evaluate((id) => { location.hash = '#/quotations/' + id; }, ids.q); await wait(1800);
   ok(await page.evaluate(() => document.querySelectorAll('.src-eye').length) === 2, 'quotation page: an eye icon on each line');
   ok(await page.evaluate(() => document.querySelectorAll('.src-desc-link').length) === 1, 'only the catalog line has a product link (typed line has none)');
+  const lay = await page.evaluate(() => { const td = document.querySelector('td.desc-col'); const r = td.getBoundingClientRect(); const next = td.nextElementSibling.getBoundingClientRect(); const txt = td.querySelector('.desc-text'); const eye = td.querySelector('.src-eye').getBoundingClientRect(); return { w: r.width, right: r.right, nextLeft: next.left, eyeRight: eye.right, clipped: txt.scrollWidth > txt.clientWidth }; });
+  ok(lay.w <= 340 && lay.eyeRight <= lay.nextLeft + 1, 'long description stays inside its column (width ' + Math.round(lay.w) + 'px) and the eye does not overlap the next column');
+  ok(lay.clipped, 'long description is clipped with the "…" button, as before');
   await page.click('.src-eye[data-lineid="LA"]'); await page.waitForSelector('#srcOverlay');
   const pop = await page.evaluate(() => document.getElementById('srcOverlay').textContent);
   ok(/Ana Cruz/.test(pop) && /ana@other\.test/.test(pop), 'pop-up shows the supplier chosen on the line (Ana Cruz)');
@@ -41,7 +45,7 @@ const ARGS = process.env.BMS_EXE ? ['--no-sandbox', '--disable-gpu'] : [APPDIR, 
   await page.click('.src-eye[data-lineid="LB"]'); await page.waitForSelector('#srcOverlay');
   ok(/not linked to a product/.test(await page.evaluate(() => document.getElementById('srcOverlay').textContent)) && !(await page.$('#srcOpenProduct')), 'typed line: says not linked, no product button');
   await page.click('#srcClose');
-  await page.click('.src-desc-link'); await wait(1200);
+  await page.click('.src-desc-link', { position: { x: 20, y: 8 } }); await wait(1200);
   ok(await page.evaluate((id) => location.hash === '#/products/' + id, ids.pr), 'clicking the description opens the product page');
   // 3. edit page: eye works; opening the product with unsaved changes asks first
   await page.evaluate((id) => { location.hash = '#/quotations/' + id + '/edit'; }, ids.q); await wait(1800);

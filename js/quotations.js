@@ -1404,7 +1404,7 @@ async function renderQuoteDetail(id) {
       : `${formatMoney(fAmt, fCcy)}${fConv}<div style="font-size:10px; color:#b45309;">per unit (old) — review</div>`;
     return `<tr>
       <td>${i + 1}</td>
-      <td class="desc-col"><div style="display:flex; gap:6px; align-items:flex-start;">${(() => { const t = descClip((l.brand ? l.brand + ' — ' : '') + (l.modelNo ? l.modelNo + ' — ' : '') + (l.description || '')); return l.itemId ? `<a href="#/products/${escapeHtml(String(l.itemId))}" class="src-desc-link" title="Open this product's page">${t}</a>` : t; })()}<button type="button" class="src-eye" data-lineid="${escapeHtml(l.lineId || '')}" title="Where we source this: supplier, contact person, email (internal — not printed)">👁</button></div></td>
+      <td class="desc-col">${descClip((l.brand ? l.brand + ' — ' : '') + (l.modelNo ? l.modelNo + ' — ' : '') + (l.description || ''), '', { href: l.itemId ? '#/products/' + l.itemId : '', hrefTitle: "Open this product's page", afterHtml: `<button type="button" class="src-eye" data-lineid="${escapeHtml(l.lineId || '')}" title="Where we source this: supplier, contact person, email (internal — not printed)">👁</button>` })}</td>
       <td>${l.qty} ${escapeHtml(l.uom)}</td>
       <td class="internal-only-col" title="For internal reference only — not shown on the printed quotation">${escapeHtml(l.leadTime || '—')}</td>
       <td class="internal-only-col" title="For internal reference only — not shown on the printed quotation">${freightDisplay}</td>

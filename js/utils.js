@@ -117,9 +117,11 @@ function escapeHtml(s) {
 /* Clipped description with a "…" button that expands/collapses the full text. Pair with the delegated
    click handler below (one listener for the whole app, so it works on every page). `suffixHtml` is
    trusted markup shown after the text (e.g. an "Open listing" link or a note). */
-function descClip(text, suffixHtml) {
+function descClip(text, suffixHtml, opts) {
   const t = escapeHtml(text || '');
-  return `<div class="desc-clip" title="${t}"><span class="desc-text">${t}</span><button type="button" class="desc-more" title="Show full description" aria-label="Show full description" aria-expanded="false">…</button></div>${suffixHtml ? `<div class="desc-extra">${suffixHtml}</div>` : ''}`;
+  opts = opts || {}; // opts.href: makes the text a link; opts.afterHtml: trusted markup (e.g. a button) placed after the "…" button
+  const body = opts.href ? `<a href="${escapeHtml(opts.href)}" class="src-desc-link" title="${escapeHtml(opts.hrefTitle || '')}">${t}</a>` : t;
+  return `<div class="desc-clip" title="${t}"><span class="desc-text">${body}</span><button type="button" class="desc-more" title="Show full description" aria-label="Show full description" aria-expanded="false">…</button>${opts.afterHtml || ''}</div>${suffixHtml ? `<div class="desc-extra">${suffixHtml}</div>` : ''}`;
 }
 if (typeof document !== 'undefined' && !window.__descMoreBound) {
   window.__descMoreBound = true;
