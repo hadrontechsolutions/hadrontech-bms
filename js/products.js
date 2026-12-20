@@ -218,8 +218,9 @@ Entities.defineEntity({
     return quotations.filter(q => (q.lines || []).some(l => String(l.itemId) === String(record.id))).length + stockMovements.length;
   },
   relatedPanels: async (record) => {
-    if (record.type === 'Project Package') return pkgComponentsPanelHTML(record);
-    if (record.type === 'Service') return ''; // services don't carry physical stock
+    const supplierCard = window.SourceInfo ? await SourceInfo.productCardHTML(record) : '';
+    if (record.type === 'Project Package') return supplierCard + await pkgComponentsPanelHTML(record);
+    if (record.type === 'Service') return supplierCard; // services don't carry physical stock
     const [movements, salesOrders] = await Promise.all([
       DB.dbQueryIndex('stockMovements', 'productId', record.id),
       DB.dbGetAll('salesOrders')
@@ -237,7 +238,7 @@ Entities.defineEntity({
     const uom = record.uom || 'pc';
     const sortedMovements = movements.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.id - a.id);
 
-    return `
+    return supplierCard + `
       <div class="card">
         <h3 class="section-title">Stock</h3>
         <div class="stat-row">

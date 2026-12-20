@@ -796,6 +796,13 @@ async function renderQuoteForm(id) {
     if (el) el.innerHTML = '';
   }
 
+  document.getElementById('linesBody').addEventListener('click', (e) => {
+    const b = e.target.closest('.src-eye');
+    if (!b) return;
+    const ln = lines.find(x => x.lineId === b.dataset.lineid);
+    if (ln && window.SourceInfo) SourceInfo.open(ln, { fmt: formatMoney, currency: currentCurrency() });
+  });
+
   function drawLines() {
     autoLotPrices();
     refreshPackageNote();
@@ -812,7 +819,7 @@ async function renderQuoteForm(id) {
         <td><button type="button" class="item-picker-trigger ln-catalog-btn">${l.itemId ? escapeHtml(l.compNo || products.find(p => String(p.id) === String(l.itemId))?.itemNo || '(item removed)') : '+ Select Item'}</button></td>
         <td><input class="ln-brand" value="${escapeHtml(l.brand)}" style="width:70px;"></td>
         <td><input class="ln-model" value="${escapeHtml(l.modelNo)}" style="width:90px;"></td>
-        <td><textarea class="ln-desc" rows="1" style="width:160px;">${escapeHtml(l.description)}</textarea></td>
+        <td><div style="display:flex; gap:4px; align-items:flex-start;"><textarea class="ln-desc" rows="1" style="width:160px;">${escapeHtml(l.description)}</textarea><button type="button" class="src-eye" data-lineid="${l.lineId}" title="Where we source this: supplier, contact person, email (internal — not printed)">👁</button></div></td>
         <td><input class="ln-option" list="optionSuggestions" value="${escapeHtml(l.optionGroup || '')}" placeholder="e.g. Option 1" style="width:85px;"></td>
         <td><input class="ln-qty" type="number" min="0" step="any" value="${l.qty}" style="width:55px;"></td>
         <td><input class="ln-uom" value="${escapeHtml(l.uom)}" style="width:45px;"></td>
@@ -1397,7 +1404,7 @@ async function renderQuoteDetail(id) {
       : `${formatMoney(fAmt, fCcy)}${fConv}<div style="font-size:10px; color:#b45309;">per unit (old) — review</div>`;
     return `<tr>
       <td>${i + 1}</td>
-      <td class="desc-col">${descClip((l.brand ? l.brand + ' — ' : '') + (l.modelNo ? l.modelNo + ' — ' : '') + (l.description || ''))}</td>
+      <td class="desc-col"><div style="display:flex; gap:6px; align-items:flex-start;">${(() => { const t = descClip((l.brand ? l.brand + ' — ' : '') + (l.modelNo ? l.modelNo + ' — ' : '') + (l.description || '')); return l.itemId ? `<a href="#/products/${escapeHtml(String(l.itemId))}" class="src-desc-link" title="Open this product's page">${t}</a>` : t; })()}<button type="button" class="src-eye" data-lineid="${escapeHtml(l.lineId || '')}" title="Where we source this: supplier, contact person, email (internal — not printed)">👁</button></div></td>
       <td>${l.qty} ${escapeHtml(l.uom)}</td>
       <td class="internal-only-col" title="For internal reference only — not shown on the printed quotation">${escapeHtml(l.leadTime || '—')}</td>
       <td class="internal-only-col" title="For internal reference only — not shown on the printed quotation">${freightDisplay}</td>
@@ -1518,6 +1525,17 @@ async function renderQuoteDetail(id) {
   `;
 
   const editBtn = document.getElementById('btnEdit'); if (editBtn) editBtn.onclick = () => Router.navigate(`/quotations/${q.id}/edit`);
+  window.__srcEyeQuote = q; // the quotation currently on screen (one click handler, added once, reads it)
+  if (!content.__srcEyeBound) {
+    content.__srcEyeBound = true;
+    content.addEventListener('click', (e) => {
+      const b = e.target.closest('.src-eye');
+      const cur = window.__srcEyeQuote;
+      if (!b || !cur) return;
+      const ln = (cur.lines || []).find(x => x.lineId === b.dataset.lineid);
+      if (ln && window.SourceInfo) SourceInfo.open(ln, { fmt: formatMoney, currency: cur.currency });
+    });
+  }
   document.getElementById('btnPrint').onclick = () => Print.printQuotation(q, customer);
   const extendBtn = document.getElementById('btnExtendValidity');
   if (extendBtn) extendBtn.onclick = () => renderExtendValidityForm(q, id);
