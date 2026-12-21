@@ -106,19 +106,20 @@ Router.route('/settings', async () => {
       <p class="muted-text">Add each currency your suppliers quote in (3-letter code) and its rate to PHP. PHP is always 1.</p>
       ${window.desktopBMS && window.desktopBMS.fxRates ? `
       <div class="fx-box">
-        <label class="check-row"><input type="checkbox" id="s_fxAutoCheck" ${settings.fxAutoCheck ? 'checked' : ''}> Once a week, show me today's market exchange rates and ask before changing mine</label>
-        <div class="fx-line">Add <input type="number" id="s_fxAddPHP" min="0" step="0.01" value="${settings.fxAddPHP ?? 3}" style="width:80px;"> PHP on top of the market rate for every currency below.
+        <label class="check-row"><input type="checkbox" id="s_fxAutoCheck" ${settings.fxAutoCheck ? 'checked' : ''}> Every Monday, show me the market exchange rates and ask before changing mine</label>
+        <div class="fx-line">Add <input type="number" id="s_fxAddPercent" min="0" max="50" step="0.1" value="${settings.fxAddPercent ?? 5}" style="width:70px;"> % on top of the market rate. A currency with its own % in the table below uses that instead.
           <button type="button" class="btn-line btn-sm" id="btnFxNow">Check rates now</button></div>
-        <div class="hint">${settings.fxLastAsked ? 'Last weekly check answered: ' + escapeHtml(new Date(settings.fxLastAsked).toLocaleDateString()) + '.' : 'Not checked yet.'} Needs internet; nothing changes unless you click Update. Existing quotations and POs keep the rate they were made with.</div>
+        <div class="hint">${settings.fxLastAsked ? 'Last weekly check answered: ' + escapeHtml(new Date(settings.fxLastAsked).toLocaleDateString()) + '.' : 'Not checked yet.'} It asks the first time you open the BMS each week, from Monday. Needs internet; nothing changes unless you click Update. Existing quotations and POs keep the rate they were made with.</div>
       </div>` : ''}
       <table class="data-table compact" id="currencyTable">
-        <thead><tr><th style="width:140px;">Currency</th><th>Rate to PHP</th></tr></thead>
+        <thead><tr><th style="width:140px;">Currency</th><th style="width:220px;">Rate to PHP</th><th>Own % (blank = default)</th></tr></thead>
         <tbody>
-          <tr><td><b>PHP</b></td><td>1 (fixed)</td></tr>
+          <tr><td><b>PHP</b></td><td>1 (fixed)</td><td></td></tr>
           ${Object.entries(settings.referenceRates || {}).map(([code, rate]) => `
             <tr data-ccy-row="${escapeHtml(code)}">
               <td><input class="ccy-code" value="${escapeHtml(code)}" maxlength="6" style="width:90px; text-transform:uppercase;"></td>
               <td><input class="ccy-rate" type="number" min="0" step="0.0001" value="${rate}" style="width:130px;"><span class="row-del" data-delcurrency="${escapeHtml(code)}" title="Remove">✕</span></td>
+              <td><input class="ccy-pct" type="number" min="0" max="50" step="0.1" placeholder="default" value="${(settings.fxPercentByCcy || {})[code] ?? ''}" style="width:80px;"> %</td>
             </tr>`).join('')}
         </tbody>
       </table>
@@ -195,6 +196,7 @@ Router.route('/settings', async () => {
     return `<tr data-ccy-row="${escapeHtml(code)}">
       <td><input class="ccy-code" value="${escapeHtml(code)}" maxlength="6" style="width:90px; text-transform:uppercase;"></td>
       <td><input class="ccy-rate" type="number" min="0" step="0.0001" value="${rate}" style="width:130px;"><span class="row-del" data-delcurrency="1" title="Remove">✕</span></td>
+      <td><input class="ccy-pct" type="number" min="0" max="50" step="0.1" placeholder="default" value="" style="width:80px;"> %</td>
     </tr>`;
   }
   currencyBody.addEventListener('click', (e) => {
@@ -234,10 +236,11 @@ Router.route('/settings', async () => {
 
   const btnFxNow = document.getElementById('btnFxNow');
   if (btnFxNow) btnFxNow.onclick = async () => {
-    // use the add-on typed on screen, and the rates as currently listed, without needing Save first
-    const add = Number(document.getElementById('s_fxAddPHP').value); 
-    const rates = {}; content.querySelectorAll('#currencyTable [data-ccy-row]').forEach(tr => { const c = tr.querySelector('.ccy-code').value.trim().toUpperCase(); const r = Number(tr.querySelector('.ccy-rate').value); if (c && r > 0) rates[c] = r; });
-    await FxRates.prompt({ force: true, add: add >= 0 ? add : 3, rates, onApplied: (map) => { content.querySelectorAll('#currencyTable [data-ccy-row]').forEach(tr => { const c = tr.querySelector('.ccy-code').value.trim().toUpperCase(); if (map[c]) tr.querySelector('.ccy-rate').value = map[c]; }); } });
+    // use the % typed on screen and the rates as currently listed, without needing Save first
+    const pctIn = Number(document.getElementById('s_fxAddPercent').value);
+    const rates = {}, overrides = {};
+    content.querySelectorAll('#currencyTable [data-ccy-row]').forEach(tr => { const c = tr.querySelector('.ccy-code').value.trim().toUpperCase(); const r = Number(tr.querySelector('.ccy-rate').value); const o = tr.querySelector('.ccy-pct').value; if (c && r > 0) { rates[c] = r; if (o !== '' && Number(o) >= 0) overrides[c] = Number(o); } });
+    await FxRates.prompt({ force: true, pct: pctIn >= 0 ? pctIn : 5, overrides, rates, onApplied: (map) => { content.querySelectorAll('#currencyTable [data-ccy-row]').forEach(tr => { const c = tr.querySelector('.ccy-code').value.trim().toUpperCase(); if (map[c]) tr.querySelector('.ccy-rate').value = map[c]; }); } });
   };
 
   // ---- Logo upload ----
@@ -325,7 +328,8 @@ Router.route('/settings', async () => {
       defaultCurrency: document.getElementById('s_defaultCurrency').value,
       defaultVatRate: Number(document.getElementById('s_defaultVatRate').value) || 12,
       fxAutoCheck: document.getElementById('s_fxAutoCheck') ? document.getElementById('s_fxAutoCheck').checked : !!settings.fxAutoCheck,
-      fxAddPHP: document.getElementById('s_fxAddPHP') ? (Number(document.getElementById('s_fxAddPHP').value) >= 0 ? Number(document.getElementById('s_fxAddPHP').value) : 3) : (settings.fxAddPHP ?? 3),
+      fxAddPercent: document.getElementById('s_fxAddPercent') ? (Number(document.getElementById('s_fxAddPercent').value) >= 0 ? Number(document.getElementById('s_fxAddPercent').value) : 5) : (settings.fxAddPercent ?? 5),
+      fxPercentByCcy: Object.fromEntries([...content.querySelectorAll('#currencyTable [data-ccy-row]')].map(tr => [tr.querySelector('.ccy-code').value.trim().toUpperCase(), tr.querySelector('.ccy-pct') ? tr.querySelector('.ccy-pct').value : '']).filter(([c, v]) => c && v !== '' && Number(v) >= 0).map(([c, v]) => [c, Number(v)])),
       referenceRates: Object.fromEntries(
         [...content.querySelectorAll('#currencyTable [data-ccy-row]')]
           .map(tr => [tr.querySelector('.ccy-code').value.trim().toUpperCase(), Number(tr.querySelector('.ccy-rate').value) || 0])
