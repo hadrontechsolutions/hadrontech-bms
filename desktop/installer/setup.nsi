@@ -1,6 +1,6 @@
 Unicode true
 !define APPNAME "Hadrontech BMS"
-!define VERSION "1.0.29"
+!define VERSION "1.0.30"
 !define EXE "Hadrontech BMS.exe"
 !define UNKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\HadrontechBMS"
 !include MUI2.nsh
@@ -26,7 +26,7 @@ BrandingText "Hadrontech Industrial Solutions"
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
-VIProductVersion "1.0.29.0"
+VIProductVersion "1.0.30.0"
 VIAddVersionKey "ProductName" "${APPNAME}"
 VIAddVersionKey "CompanyName" "Hadrontech Industrial Solutions"
 VIAddVersionKey "FileDescription" "${APPNAME} installer"
@@ -45,17 +45,21 @@ Section "Install"
       ExecWait '"$INSTDIR\Uninstall Hadrontech BMS.exe" /S _?=$INSTDIR'
   SetOutPath "$INSTDIR"
   File /r "..\desktop\dist\win-unpacked\*.*"
-  File "icon.ico"
+  ; the icon file gets a new name each version, so Windows cannot keep showing an old saved copy
+  Delete "$INSTDIR\icon.ico"
+  File "/oname=Hadrontech-${VERSION}.ico" "icon.ico"
   WriteUninstaller "$INSTDIR\Uninstall Hadrontech BMS.exe"
-  CreateShortCut "$DESKTOP\Hadrontech BMS.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\icon.ico" 0
+  CreateShortCut "$DESKTOP\Hadrontech BMS.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\Hadrontech-${VERSION}.ico" 0
   CreateDirectory "$SMPROGRAMS\Hadrontech BMS"
-  CreateShortCut "$SMPROGRAMS\Hadrontech BMS\Hadrontech BMS.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\icon.ico" 0
+  CreateShortCut "$SMPROGRAMS\Hadrontech BMS\Hadrontech BMS.lnk" "$INSTDIR\${EXE}" "" "$INSTDIR\Hadrontech-${VERSION}.ico" 0
   CreateShortCut "$SMPROGRAMS\Hadrontech BMS\Uninstall Hadrontech BMS.lnk" "$INSTDIR\Uninstall Hadrontech BMS.exe"
   WriteRegStr HKCU "Software\Hadrontech BMS" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "DisplayName" "${APPNAME}"
   WriteRegStr HKCU "${UNKEY}" "DisplayVersion" "${VERSION}"
   WriteRegStr HKCU "${UNKEY}" "Publisher" "Hadrontech Industrial Solutions"
-  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\icon.ico"
+  ; tell Windows the icons changed so the desktop and Start menu refresh now
+  System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
+  WriteRegStr HKCU "${UNKEY}" "DisplayIcon" "$INSTDIR\Hadrontech-${VERSION}.ico"
   WriteRegStr HKCU "${UNKEY}" "InstallLocation" "$INSTDIR"
   WriteRegStr HKCU "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall Hadrontech BMS.exe"'
   WriteRegDWORD HKCU "${UNKEY}" "NoModify" 1
